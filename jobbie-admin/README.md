@@ -34,6 +34,7 @@ PostHog / GA4 / Search Console / Clarity), `infrastructure` (VPS over SSH via pu
 - **Účty**: search, suspend / unsuspend
 - **Upozornenia**: in-app broadcast with recipient count
 - **Blog**: CRUD + publish, image uploads (sniffed + size-checked server-side)
+- **Export ponúk**: published job offers → CSV/JSON; filter and mark which were already posted to Facebook
 - **Promo kampane**, **Odstúpenie od zmluvy**, **Cookie log**
 
 ## Auth

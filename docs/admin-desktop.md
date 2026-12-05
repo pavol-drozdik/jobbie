@@ -84,6 +84,9 @@ App icons: `jobbie-admin/build/icon.{svg,icns,ico}` → copied to `src-tauri/ico
 | GET | `/api/admin/contract-withdrawals` (`status`, `q`, `from`, `to`, cursor) |
 | GET | `/api/admin/contract-withdrawals/export` (`format`: `csv` \| `json`; same filters; recent login) |
 | PATCH | `/api/admin/contract-withdrawals/:id` (`status`: `pending` \| `approved` \| `rejected`; recent login; audit `contract.withdrawal.status_updated`) |
+| GET | `/api/admin/job-listings` (published job offers; `facebook`: `all` \| `posted` \| `not_posted`, `from`, `to` on `created_at`, `city`, `q` title/employer, cursor; `support` scope) |
+| GET | `/api/admin/job-listings/export` (`format`: `csv` \| `json`; same filters; max 10 000 rows; audit `job_listings.exported`) |
+| POST | `/api/admin/job-listings/facebook` (`ids` ≤ 500 UUIDs, `posted` bool, optional `post_url` https; upsert/delete `job_offer_facebook_posts`; audit `job_listings.facebook_marked` / `_unmarked`) |
 | GET | `/api/admin/blog` |
 | GET | `/api/admin/blog/:id` |
 | POST | `/api/admin/blog` |
@@ -109,6 +112,8 @@ User-facing content reports remain on the main API: `POST /api/reports`. Public 
 **Podpora** (`/support`): UUID hub; job/ad detail with unpublish + public URL; user detail with billing, applications, chat rooms, grant credits, GDPR export, account close.
 
 **Odstúpenie od zmluvy** (`/contract-withdrawals`): list of consumer withdrawal requests from `/odstupenie-od-zmluvy`; filters by status/date/search; CSV/JSON export (current filters, recent login); per-row status dropdown (pending / approved / rejected) with step-up on PATCH.
+
+**Export ponúk** (`/job-listings`): published job offers (same rules as the public `job_offers_public` view: active, not draft/deleted, employer account open) for sharing on the JOBBIE Facebook page. Filters: created period, Facebook status (default **Ešte nezverejnené na FB**), city, title/employer search. CSV (UTF-8 BOM for Excel; spreadsheet-formula cells neutralised) or JSON export of all matching rows with public `/ponuka/:id` URL and a 280-character plain-text description excerpt. Tick rows → **Označiť ako zverejnené na FB** / **Zrušiť označenie**; per-row copy link. Posting state lives in `job_offer_facebook_posts` (migration `20261205150000_job_offer_facebook_posts.sql`, service_role only).
 
 **Analytics UI:** presets 7 / 30 / 90 days and **Vlastné** (custom `from`/`to`, max 366 days); saved presets in `localStorage`; KPI grid shows % change vs prior equal-length period; **Export CSV** from current summary; **Web & marketing** uses `GET /api/admin/analytics/external` (PostHog, GA4, Microsoft Clarity, Google Search Console — each optional via the admin `.env`; **Test pripojenia** → `GET /api/admin/analytics/external/test`). Set `PWA_PUBLIC_URL` (or `JOBBIE_PUBLIC_URL`) for moderation deep links.
 

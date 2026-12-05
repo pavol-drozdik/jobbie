@@ -53,6 +53,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: 'Obsah',
     items: [
       { to: '/blog', label: 'Blog', icon: 'pi pi-book' },
+      { to: '/job-listings', label: 'Export ponúk', icon: 'pi pi-file-export' },
       { to: '/registration-promo', label: 'Promo kódy', icon: 'pi pi-ticket' },
     ],
   },

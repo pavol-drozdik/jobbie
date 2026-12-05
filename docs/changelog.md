@@ -1,4 +1,13 @@
-﻿## 2026-12-05 — GitHub Actions fixes (CI green again)
+﻿## 2026-12-05 — Admin: job listings export + Facebook posting status
+
+**Migration (apply on staging/prod):** `20261205150000_job_offer_facebook_posts.sql` — `job_offer_facebook_posts` (one row per job offer posted to Facebook; `posted_at`, `posted_by`, optional `post_url`; RLS deny-all, service_role only). Until applied, the new screen shows a "run the migration" message.
+
+- **Admin API** (`jobbie-admin/src-tauri/src/api/job_listings.rs`, `support` scope): `GET /api/admin/job-listings` (published offers, filters `facebook` = `all` / `posted` / `not_posted`, period, city, search; cursor paging), `GET /api/admin/job-listings/export` (CSV with UTF-8 BOM and formula-injection guard, or JSON; max 10 000 rows; audit `job_listings.exported`), `POST /api/admin/job-listings/facebook` (bulk mark/unmark ≤ 500; audit per listing).
+- **Admin UI:** new **Export ponúk** screen (Obsah → `/job-listings`): filters, export, row selection with **Označiť ako zverejnené na FB** / **Zrušiť označenie**, copy public `/ponuka/:id` link.
+- **Admin dev fix:** Vite dev server pinned to `127.0.0.1:5199` (`tauri dev` could time out waiting for the frontend).
+- **Docs:** `docs/admin-desktop.md`, `jobbie-admin/README.md`.
+
+## 2026-12-05 — GitHub Actions fixes (CI green again)
 
 Why: `backend-ci` failed on every push — both `npm audit --omit=dev --audit-level=high` jobs (backend 1 critical / 13 high, PWA 9 critical / 51 high) were red; tests, builds and `security-check.sh` were fine.
 

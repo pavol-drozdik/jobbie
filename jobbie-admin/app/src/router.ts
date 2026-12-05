@@ -71,6 +71,12 @@ export const router = createRouter({
       meta: { requiresAuth: true, title: 'Odstúpenie od zmluvy' },
     },
     {
+      path: '/job-listings',
+      name: 'job-listings',
+      component: () => import('./views/JobListingsExportView.vue'),
+      meta: { requiresAuth: true, title: 'Export ponúk' },
+    },
+    {
       path: '/moderation',
       name: 'moderation',
       component: () => import('./views/ModerationView.vue'),
