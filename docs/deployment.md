@@ -69,7 +69,7 @@ npm run build
 npm run start:prod   # node dist/main
 ```
 
-**CV PDF:** Playwright/Chromium (`CvHtmlPdfRenderer`) pre-renders PDFs on CV save into the private `cv-pdfs` bucket (BullMQ job `cv-regenerate-pdf` when `REDIS_URL` is set). Download routes read storage; missing/stale files trigger a synchronous regen. Run `npx playwright install chromium` after `npm install` in `backend-ts` (CI/Docker: same in the API image). Apply migration `20260629120000_cv_pdfs_storage.sql` before deploy.
+**CV PDF:** Playwright/Chromium (`CvHtmlPdfRenderer`) pre-renders PDFs on CV save into the private `cv-pdfs` bucket (BullMQ job `cv-regenerate-pdf` when `REDIS_URL` is set). Download routes read storage; missing/stale files trigger a synchronous regen. Run `npx playwright install chromium` after `npm install` in `backend-ts` (CI/Docker: same in the API image). CI runners are pinned to `ubuntu-24.04`: Playwright 1.60 cannot install browsers on Ubuntu 26.04 (`ubuntu-latest`), so don't switch them back to `-latest` until Playwright supports it. Apply migration `20260629120000_cv_pdfs_storage.sql` before deploy.
 
 After changing payment routes, rebuild and restart the API process. A stale server returns `Cannot POST /api/payments/...` (404) even when the route exists in source.
 

@@ -1,4 +1,11 @@
-﻿## 2026-12-06 — PWA: password reset and change fixed for 2FA accounts and stray reset links
+﻿## 2026-12-06 — CI: pin backend-ghcr runners to Ubuntu 24.04
+
+Why: `backend-ghcr` (build image + deploy to staging/production) failed at **Install Playwright browsers** since GitHub moved `ubuntu-latest` to Ubuntu 26.04: `Playwright does not support chromium-headless-shell on ubuntu26.04-x64` (Playwright 1.60). Staging and production backend deploys were skipped from `139b458` onward.
+
+- `.github/workflows/backend-ghcr.yml`: all jobs `runs-on: ubuntu-24.04` (same as `backend-ci`). Docker image is unaffected (`node:22-bookworm-slim`).
+- **Docs:** `docs/deployment.md`.
+
+## 2026-12-06 — PWA: password reset and change fixed for 2FA accounts and stray reset links
 
 Why: password change in Settings and the reset link from email both failed.
 
