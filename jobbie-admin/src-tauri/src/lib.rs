@@ -9,6 +9,7 @@ pub mod config;
 pub mod error;
 pub mod logging;
 pub mod server;
+pub mod ssh;
 pub mod state;
 pub mod supabase;
 pub mod updater;
@@ -169,6 +170,7 @@ pub fn run() {
                         let status_srv = status.clone();
                         status.lock().state = "healthy".into();
                         tauri::async_runtime::spawn(async move {
+                            api::infrastructure::spawn_background_sampler(st.clone());
                             if let Err(e) = server::serve(listener, st).await {
                                 tracing::error!("admin API stopped: {e}");
                                 let mut s = status_srv.lock();
