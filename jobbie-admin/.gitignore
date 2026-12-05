@@ -13,3 +13,5 @@ app/.env
 app/.env.production.local
 api/.data/
 *.log
+src-tauri/target/
+src-tauri/gen/schemas/
