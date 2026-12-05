@@ -175,3 +175,23 @@ export function shouldSkipProfileFetchForRecovery(): boolean {
   }
   return isPasswordRecoveryRoute()
 }
+
+/**
+ * Supabase replaces a `redirectTo` that is not in the Auth "Redirect URLs" allowlist with the bare
+ * Site URL, so the email link becomes `https://site/?token_hash=…&type=recovery`. Nothing verifies
+ * a token_hash outside the reset page (`PASSWORD_RECOVERY` only fires for hash/code handoffs), so
+ * route such stray links to the reset page, keeping the query.
+ */
+export function resolveStrayRecoveryRedirect(
+  path: string,
+  query: Record<string, unknown>,
+): string | null {
+  if (path === AUTH_RESET_PASSWORD_PATH || path.startsWith('/auth/callback')) {
+    return null
+  }
+  const handoff = readRecoveryHandoffFromRoute({ query })
+  if (handoff.type === 'recovery' && handoff.tokenHash) {
+    return AUTH_RESET_PASSWORD_PATH
+  }
+  return null
+}

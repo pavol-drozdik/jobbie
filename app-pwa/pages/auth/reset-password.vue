@@ -163,6 +163,23 @@
               </div>
             </div>
 
+            <div v-if="mfaCodeRequired" class="mb-7 flex flex-col gap-1.5">
+              <label :class="fieldLabelClass" for="reset-password-mfa-code">
+                {{ S.passwordUpdateMfaCodeLabel }}
+              </label>
+              <p class="m-0 font-dmSans text-sm text-black/55">{{ S.passwordUpdateMfaCodeHint }}</p>
+              <input
+                id="reset-password-mfa-code"
+                v-model="mfaCode"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="8"
+                placeholder="123456"
+                :class="inputWithIconClass"
+                :disabled="saving"
+              >
+            </div>
             <AuthTurnstileWidget
               ref="resetTurnstileRef"
               v-model="captchaToken"
@@ -209,6 +226,8 @@ import {
   readRecoveryHandoffForBootstrap,
 } from '~/utils/bootstrap-password-recovery-session'
 import { mapSupabaseResetError } from '~/utils/map-supabase-reset-error'
+import { elevateToAal2WithTotpCode } from '~/utils/mfa-aal2'
+import { resolvePasswordUpdateMfa } from '~/utils/password-update-mfa'
 import { isCaptchaLoginError } from '~/utils/map-supabase-login-error'
 import { S } from '~/utils/strings'
 import { validatePassword, passwordPolicyHint } from '~/utils/validate-password'
@@ -237,6 +256,16 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 const success = ref<string | null>(null)
 const captchaToken = ref('')
+/** Accounts with 2FA: the recovery session is AAL1, so the password update needs a TOTP step-up. */
+const mfaCodeRequired = ref(false)
+const mfaFactorId = ref<string | null>(null)
+const mfaCode = ref('')
+
+async function refreshMfaRequirement(): Promise<void> {
+  const mfa = await resolvePasswordUpdateMfa(supabase)
+  mfaCodeRequired.value = mfa.required
+  mfaFactorId.value = mfa.required ? mfa.factorId : null
+}
 const resetTurnstileRef = ref<{
   reset?: () => void
   refreshToken?: () => Promise<string | null>
@@ -252,7 +281,9 @@ async function bootstrapRecoverySession(): Promise<void> {
   hasRecoverySession.value = result.ok
   if (!result.ok) {
     sessionError.value = result.error
+    return
   }
+  await refreshMfaRequirement()
 }
 
 async function handleSubmit(): Promise<void> {
@@ -285,6 +316,17 @@ async function handleSubmit(): Promise<void> {
 
   saving.value = true
   try {
+    if (mfaCodeRequired.value) {
+      if (!mfaFactorId.value) {
+        error.value = S.passwordUpdateMfaNoFactor
+        return
+      }
+      const aalErr = await elevateToAal2WithTotpCode(supabase, mfaFactorId.value, mfaCode.value)
+      if (aalErr) {
+        error.value = aalErr
+        return
+      }
+    }
     const { error: updateError } = await supabase.auth.updateUser({
       password: password.value,
     })
@@ -293,9 +335,13 @@ async function handleSubmit(): Promise<void> {
         captchaToken.value = ''
         resetTurnstileRef.value?.reset?.()
       }
+      if (updateError.code === 'insufficient_aal') {
+        await refreshMfaRequirement()
+      }
       error.value = mapSupabaseResetError(updateError.code, updateError.message)
       return
     }
+    mfaCode.value = ''
 
     setPasswordRecoverySkipProfile(false)
     await revokeAllSessionsEverywhere()

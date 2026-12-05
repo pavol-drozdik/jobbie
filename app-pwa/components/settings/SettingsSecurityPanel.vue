@@ -32,6 +32,8 @@
           :email-err="emailErr"
           :requires-current-password="requiresCurrentPassword"
           :current-password="currentPassword"
+          :requires-mfa-code="totpHasVerified"
+          :mfa-code="credentialMfaCode"
           :new-password="newPassword"
           :confirm-password="confirmPassword"
           :password-saving="passwordSaving"
@@ -39,6 +41,7 @@
           :password-captcha-token="passwordCaptchaToken"
           @update:new-email="newEmail = $event"
           @update:current-password="currentPassword = $event"
+          @update:mfa-code="credentialMfaCode = $event"
           @update:new-password="newPassword = $event"
           @update:confirm-password="confirmPassword = $event"
           @update:password-captcha-token="passwordCaptchaToken = $event"
@@ -109,6 +112,7 @@ import {
 } from '~/utils/mfa-aal2'
 import { formatMfaAuthError } from '~/utils/mfa-auth-errors'
 import { mapSupabaseResetError } from '~/utils/map-supabase-reset-error'
+import { resolvePasswordUpdateMfa } from '~/utils/password-update-mfa'
 import { isCaptchaLoginError } from '~/utils/map-supabase-login-error'
 import { S } from '~/utils/strings'
 import { validatePassword } from '~/utils/validate-password'
@@ -126,6 +130,8 @@ const emailMsg = ref('')
 const emailErr = ref('')
 
 const currentPassword = ref('')
+/** TOTP code for email/password changes on 2FA accounts (Supabase needs an AAL2 session). */
+const credentialMfaCode = ref('')
 const requiresCurrentPassword = ref(false)
 const newPassword = ref('')
 const confirmPassword = ref('')
@@ -284,6 +290,25 @@ async function ensureCurrentPasswordForCredentialChange(): Promise<string | null
   return reauthenticateWithPassword(currentPassword.value)
 }
 
+/**
+ * Runs after the current-password re-auth, which leaves an AAL1 session: Supabase rejects
+ * email/password updates from AAL1 when the user has MFA (`insufficient_aal`).
+ */
+async function ensureAal2ForCredentialChange(): Promise<string | null> {
+  const mfa = await resolvePasswordUpdateMfa(supabase)
+  if (!mfa.required) {
+    return null
+  }
+  if (!mfa.factorId) {
+    return S.passwordUpdateMfaNoFactor
+  }
+  if (!credentialMfaCode.value.trim()) {
+    totpHasVerified.value = true
+    return S.passwordUpdateMfaRequired
+  }
+  return elevateToAal2WithTotpCode(supabase, mfa.factorId, credentialMfaCode.value)
+}
+
 async function handleEmailChange(): Promise<void> {
   emailErr.value = ''
   emailMsg.value = ''
@@ -304,6 +329,11 @@ async function handleEmailChange(): Promise<void> {
       emailErr.value = reauthErr
       return
     }
+    const mfaErr = await ensureAal2ForCredentialChange()
+    if (mfaErr) {
+      emailErr.value = mfaErr
+      return
+    }
     const { error } = await supabase.auth.updateUser({ email: e })
     if (error) {
       emailErr.value = mapSupabaseResetError(error.code, error.message, 'settings')
@@ -312,6 +342,7 @@ async function handleEmailChange(): Promise<void> {
     emailMsg.value = S.settingsEmailUpdated
     newEmail.value = ''
     currentPassword.value = ''
+    credentialMfaCode.value = ''
   } finally {
     emailSaving.value = false
   }
@@ -364,6 +395,11 @@ async function handlePasswordChange(): Promise<void> {
       passwordErr.value = reauthErr
       return
     }
+    const mfaErr = await ensureAal2ForCredentialChange()
+    if (mfaErr) {
+      passwordErr.value = mfaErr
+      return
+    }
     const { error } = await supabase.auth.updateUser({ password: newPassword.value })
     if (error) {
       if (isCaptchaLoginError(error.code, error.message)) {
@@ -378,6 +414,7 @@ async function handlePasswordChange(): Promise<void> {
     newPassword.value = ''
     confirmPassword.value = ''
     currentPassword.value = ''
+    credentialMfaCode.value = ''
     passwordCaptchaToken.value = ''
     await navigateTo('/auth/login', { replace: true })
   } finally {

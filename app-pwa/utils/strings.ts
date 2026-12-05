@@ -78,6 +78,13 @@
     'Heslo musí obsahovať aspoň jedno písmeno a jednu číslicu.',
   resetPasswordSamePassword:
     'Nové heslo musí byť iné ako predchádzajúce.',
+  passwordUpdateMfaRequired:
+    'Máte zapnuté dvojfaktorové overenie. Zadajte 6-miestny kód z autentifikačnej aplikácie.',
+  passwordUpdateMfaCodeLabel: 'Kód z autentifikačnej aplikácie',
+  passwordUpdateMfaCodeHint:
+    'Účet má zapnuté dvojfaktorové overenie, preto zmenu potvrďte aktuálnym 6-miestnym kódom.',
+  passwordUpdateMfaNoFactor:
+    'Zmena vyžaduje dvojfaktorové overenie, ale nenašli sme overenú autentifikačnú aplikáciu. Kontaktujte podporu.',
   resetPasswordReauthRequired:
     'Platnosť odkazu vypršala. Požiadajte o nový odkaz na obnovenie hesla.',
   resetPasswordNetworkError:

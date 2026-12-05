@@ -5,6 +5,8 @@ import {
   isAuthCallbackRoute,
   isAuthRecoveryInUrl,
   readRecoveryHandoffFromRoute,
+  resolveStrayRecoveryRedirect,
+  AUTH_RESET_PASSWORD_PATH,
 } from '~/utils/auth-recovery'
 
 describe('hashParamNames', () => {
@@ -74,5 +76,27 @@ describe('isAuthCallbackRoute', () => {
 
   it('does not match other auth routes', () => {
     expect(isAuthCallbackRoute('/auth/login')).toBe(false)
+  })
+})
+
+describe('resolveStrayRecoveryRedirect', () => {
+  it('sends a token_hash recovery link that landed on the Site URL root to the reset page', () => {
+    expect(resolveStrayRecoveryRedirect('/', { token_hash: 'abc', type: 'recovery' })).toBe(
+      AUTH_RESET_PASSWORD_PATH,
+    )
+    expect(resolveStrayRecoveryRedirect('/auth/login', { token_hash: 'abc', type: 'recovery' })).toBe(
+      AUTH_RESET_PASSWORD_PATH,
+    )
+  })
+
+  it('leaves the reset page and OAuth callback alone', () => {
+    expect(resolveStrayRecoveryRedirect(AUTH_RESET_PASSWORD_PATH, { token_hash: 'abc', type: 'recovery' })).toBeNull()
+    expect(resolveStrayRecoveryRedirect('/auth/callback', { token_hash: 'abc', type: 'recovery' })).toBeNull()
+  })
+
+  it('ignores non-recovery links', () => {
+    expect(resolveStrayRecoveryRedirect('/', { token_hash: 'abc', type: 'signup' })).toBeNull()
+    expect(resolveStrayRecoveryRedirect('/', { type: 'recovery' })).toBeNull()
+    expect(resolveStrayRecoveryRedirect('/', {})).toBeNull()
   })
 })

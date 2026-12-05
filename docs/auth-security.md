@@ -148,6 +148,8 @@ If a scanner reports `Access-Control-Allow-Origin: *`, identify the response URL
 - `POST /api/auth/sessions/revoke-all` — same global logout after password change in settings (JWT + audit `auth.sessions.revoked_all`).
 - OAuth and legacy links may still use [`pages/auth/callback.vue`](../app-pwa/pages/auth/callback.vue) with `?redirect=/auth/reset-password`.
 - `PASSWORD_RECOVERY` in [`plugins/1.auth.client.ts`](../app-pwa/plugins/1.auth.client.ts) navigates to the reset page when Supabase fires that event.
+- **Stray recovery links:** if `redirectTo` is not in the Supabase Redirect URLs allowlist, Supabase substitutes the bare Site URL and the email link lands on `/?token_hash=…&type=recovery`. [`middleware/auth-recovery-link.global.ts`](../app-pwa/middleware/auth-recovery-link.global.ts) (`resolveStrayRecoveryRedirect`) forwards such links to `/auth/reset-password` with the query intact. Still keep `{origin}/auth/reset-password` in the allowlist.
+- **2FA accounts (`insufficient_aal`):** Supabase refuses `updateUser({ password | email })` from an AAL1 session when the user has MFA — and both the recovery session (`verifyOtp`) and the settings re-auth (`signInWithPassword`) are AAL1. The reset page and Settings → Security show a TOTP code field ([`utils/password-update-mfa.ts`](../app-pwa/utils/password-update-mfa.ts) `resolvePasswordUpdateMfa`) and elevate with `elevateToAal2WithTotpCode` before `updateUser`. `insufficient_aal` maps to `S.passwordUpdateMfaRequired` instead of the generic save error.
 
 ### Supabase Auth email templates (PKCE)
 

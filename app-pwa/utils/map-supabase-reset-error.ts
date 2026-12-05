@@ -25,8 +25,14 @@ export function mapSupabaseResetError(
       return context === 'settings'
         ? S.settingsReauthenticationNeeded
         : S.resetPasswordReauthRequired
+    case 'insufficient_aal':
+      return S.passwordUpdateMfaRequired
     default:
       break
+  }
+
+  if (msg.includes('aal2') || (msg.includes('mfa') && msg.includes('required'))) {
+    return S.passwordUpdateMfaRequired
   }
 
   if (msg.includes('at least') && msg.includes('character')) {

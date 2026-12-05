@@ -1,4 +1,14 @@
-﻿## 2026-12-05 — Admin: job listings export + Facebook posting status
+﻿## 2026-12-06 — PWA: password reset and change fixed for 2FA accounts and stray reset links
+
+Why: password change in Settings and the reset link from email both failed.
+
+- **Root cause (2FA):** Supabase Auth rejects `updateUser({ password })` with `insufficient_aal` when MFA is enabled and the session is AAL1. Recovery sessions (`verifyOtp`) and the settings current-password re-auth (`signInWithPassword`, which replaces the user's AAL2 session) are always AAL1, so every attempt by a 2FA user failed with the generic "Nepodarilo sa uložiť heslo" message.
+- **Fix:** `utils/password-update-mfa.ts` (`resolvePasswordUpdateMfa`) detects the requirement; `pages/auth/reset-password.vue` and `SettingsSecurityPanel.vue` / `SettingsSecurityEmailPassword.vue` show a TOTP code field and elevate to AAL2 (`elevateToAal2WithTotpCode`) before `updateUser`. The email change in Settings uses the same step-up. `insufficient_aal` now maps to a clear message (`S.passwordUpdateMfaRequired`).
+- **Fix (stray links):** when `redirectTo` is not allowlisted, Supabase sends the link to the bare Site URL (`/?token_hash=…&type=recovery`), where nothing verified it. New global middleware `middleware/auth-recovery-link.global.ts` forwards such links to `/auth/reset-password`.
+- **Tests:** `utils/password-update-mfa.spec.ts`, `utils/auth-recovery.spec.ts` (`resolveStrayRecoveryRedirect`).
+- **Docs:** `docs/auth-security.md`.
+
+## 2026-12-05 — Admin: job listings export + Facebook posting status
 
 **Migration (apply on staging/prod):** `20261205150000_job_offer_facebook_posts.sql` — `job_offer_facebook_posts` (one row per job offer posted to Facebook; `posted_at`, `posted_by`, optional `post_url`; RLS deny-all, service_role only). Until applied, the new screen shows a "run the migration" message.
 

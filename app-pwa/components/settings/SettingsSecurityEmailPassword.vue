@@ -51,6 +51,27 @@
       </div>
     </div>
 
+    <div
+      v-if="requiresMfaCode"
+      :class="requiresCurrentPassword ? '' : 'border-t border-black/10 pt-6'"
+    >
+      <div :class="fieldWrapClass">
+        <label :class="labelClass" for="security-mfa-code">{{ S.passwordUpdateMfaCodeLabel }}</label>
+        <p class="mb-2 font-dmSans text-sm text-black/55">{{ S.passwordUpdateMfaCodeHint }}</p>
+        <input
+          id="security-mfa-code"
+          :value="mfaCode"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="8"
+          placeholder="123456"
+          :class="inputClass"
+          @input="emit('update:mfaCode', ($event.target as HTMLInputElement).value)"
+        >
+      </div>
+    </div>
+
     <div class="border-t border-black/10 pt-6">
       <h3 class="m-0 mb-2 font-dmSans text-[15px] font-extrabold text-black">
         {{ S.settingsPasswordSection }}
@@ -133,6 +154,8 @@ defineProps<{
   emailErr: string
   requiresCurrentPassword: boolean
   currentPassword: string
+  requiresMfaCode: boolean
+  mfaCode: string
   newPassword: string
   confirmPassword: string
   passwordSaving: boolean
@@ -143,6 +166,7 @@ defineProps<{
 const emit = defineEmits<{
   'update:newEmail': [value: string]
   'update:currentPassword': [value: string]
+  'update:mfaCode': [value: string]
   'update:newPassword': [value: string]
   'update:confirmPassword': [value: string]
   'update:passwordCaptchaToken': [value: string]
