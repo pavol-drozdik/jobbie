@@ -4,6 +4,7 @@ use axum::Router;
 
 use crate::state::AppState;
 
+pub mod analytics;
 pub mod audit;
 pub mod blog;
 pub mod content;
@@ -25,4 +26,5 @@ pub fn router() -> Router<AppState> {
         .merge(notifications::router())
         .merge(blog::router())
         .merge(storage::router())
+        .merge(analytics::router())
 }
