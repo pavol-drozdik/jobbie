@@ -5,9 +5,14 @@ use axum::Router;
 use crate::state::AppState;
 
 pub mod audit;
+pub mod blog;
+pub mod content;
 pub mod moderation;
+pub mod notifications;
 pub mod promo;
+pub mod storage;
 pub mod users;
+pub mod withdrawals;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -15,4 +20,9 @@ pub fn router() -> Router<AppState> {
         .merge(moderation::router())
         .merge(users::router())
         .merge(promo::router())
+        .merge(content::router())
+        .merge(withdrawals::router())
+        .merge(notifications::router())
+        .merge(blog::router())
+        .merge(storage::router())
 }

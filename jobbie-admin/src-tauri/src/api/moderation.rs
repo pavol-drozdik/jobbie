@@ -58,7 +58,7 @@ async fn reports_count(State(st): State<AppState>, h: HeaderMap) -> ApiResult<Js
         .eq("status", "open")
         .execute()
         .await
-        .map_err(|e| ApiError::internal(format!("content_reports count failed: {e}")))?;
+        .map_err(|e| ApiError::server(format!("content_reports count failed: {e}")))?;
     Ok(Json(json!({ "count": r.count.unwrap_or(0) })))
 }
 
@@ -74,7 +74,7 @@ async fn reports_open(State(st): State<AppState>, h: HeaderMap, Query(q): Query<
         .limit(limit)
         .execute()
         .await
-        .map_err(|e| ApiError::internal(format!("content_reports list failed: {e}")))?;
+        .map_err(|e| ApiError::server(format!("content_reports list failed: {e}")))?;
     let items = join_all(rows(&r.data).into_iter().map(|row| enrich_report(&st, row))).await;
     Ok(Json(json!({ "items": items })))
 }

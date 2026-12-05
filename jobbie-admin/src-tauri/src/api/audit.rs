@@ -42,14 +42,14 @@ pub fn csv_escape(v: &Value) -> String {
     format!("\"{}\"", s.replace('"', "\"\""))
 }
 
-struct Filter<'a> {
-    q: &'a Q,
-    limit: i64,
-    ascending: bool,
-    cursor: bool,
+pub(crate) struct Filter<'a> {
+    pub q: &'a Q,
+    pub limit: i64,
+    pub ascending: bool,
+    pub cursor: bool,
 }
 
-fn build_query(state: &AppState, f: Filter<'_>) -> PgQuery {
+pub(crate) fn build_query(state: &AppState, f: Filter<'_>) -> PgQuery {
     let mut q = state
         .supabase
         .from("audit_events")
@@ -119,7 +119,7 @@ pub async fn fetch_actor_labels(state: &AppState, ids: &[String]) -> HashMap<Str
     map
 }
 
-fn to_dto(row: &Value, labels: &HashMap<String, String>) -> Value {
+pub(crate) fn to_dto(row: &Value, labels: &HashMap<String, String>) -> Value {
     let actor = match row.get("actor_user_id") {
         Some(v) if !v.is_null() && js_string(v) != "" => Some(js_string(v)),
         _ => None,
@@ -145,7 +145,7 @@ fn to_dto(row: &Value, labels: &HashMap<String, String>) -> Value {
     })
 }
 
-fn actor_ids(list: &[Value]) -> Vec<String> {
+pub(crate) fn actor_ids(list: &[Value]) -> Vec<String> {
     list.iter()
         .filter_map(|r| r.get("actor_user_id").filter(|v| !v.is_null()).map(js_string))
         .filter(|s| !s.is_empty())

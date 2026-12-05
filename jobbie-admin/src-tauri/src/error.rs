@@ -55,6 +55,10 @@ impl ApiError {
         tracing::error!("internal error: {detail}");
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
     }
+    /// `InternalServerErrorException('message')` — 500 with the message shown to the client.
+    pub fn server(m: impl Into<String>) -> Self {
+        Self::new(StatusCode::INTERNAL_SERVER_ERROR, m)
+    }
     /// Object body, e.g. `{ code: "auth_error", message: "..." }`.
     pub fn with_body(status: StatusCode, body: Value) -> Self {
         Self {
@@ -77,10 +81,11 @@ impl IntoResponse for ApiError {
                     .or_insert_with(|| json!(self.status.as_u16()));
                 Value::Object(map)
             }
-            msg if self.status == StatusCode::INTERNAL_SERVER_ERROR => json!({
-                "statusCode": 500,
-                "message": msg,
-            }),
+            msg if self.status == StatusCode::INTERNAL_SERVER_ERROR
+                && msg == Value::String("Internal server error".into()) =>
+            {
+                json!({ "statusCode": 500, "message": msg })
+            }
             msg => json!({
                 "statusCode": self.status.as_u16(),
                 "message": msg,
