@@ -70,7 +70,7 @@ function toggle() {
       </li>
     </ul>
     <p class="mt-6 text-xs text-slate-500">
-      Code signing / auto-update: manuálne — pozri README.
+      Aktualizácie: aplikácia po spustení skontroluje GitHub Releases a ponúkne stiahnutie.
     </p>
   </Drawer>
 </template>

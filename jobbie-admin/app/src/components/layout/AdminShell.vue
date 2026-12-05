@@ -52,11 +52,9 @@ const missingEnvHint = computed(() => {
         </p>
         <template v-else>
           <p class="m-0 text-xs opacity-90">
-            Lokálne API by sa malo spustiť automaticky na
-            <code>http://127.0.0.1:3099/health</code>. Ak ste preinštalovali aplikáciu a
-            problém pretrváva, skontrolujte, či v
-            <code>%APPDATA%\JOBBIE Admin\.env</code> nie je prázdna konfigurácia — tá môže
-            prepísať tajomstvá z inštalátora. Vymažte prázdny súbor a reštartujte.
+            Lokálne API beží priamo v aplikácii (<code>http://127.0.0.1:3099</code>, prípadne
+            ďalší voľný port). Ak sa nespustí, doplňte chýbajúce premenné do
+            <code>%APPDATA%\JOBBIE Admin\.env</code> a reštartujte aplikáciu.
           </p>
           <p v-if="missingEnvHint" class="m-0 text-xs font-medium text-amber-900">
             {{ missingEnvHint }}
