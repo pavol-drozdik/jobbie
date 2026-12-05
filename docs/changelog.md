@@ -1,4 +1,10 @@
-﻿## 2026-12-05 — PWA EU whitespace pass (same design, more breathing room)
+﻿## 2026-12-05 — PWA whitespace: vertical only, full-width header
+
+Follow-up to the EU whitespace pass below (product feedback: whitespace should be vertical, header edge to edge):
+- **Reverted horizontal changes:** content column back to `max-w-[1400px] px-5` (and `.app-shell` 1400px, footer 1320px, hero 1440px with original gutters); header pill back to full width (`max-w-[2000px]`); original horizontal padding on cards/panels/wizards/filter heroes; original horizontal grid gaps; removed added line-length caps and FAQ narrowing.
+- **Kept:** all vertical spacing (section margins, heading/subtitle/content gaps, `gap-y-*` on grids, `py-*` on panels), header 1200px nav breakpoint + 17px nav text, `text-black/60` contrast fixes.
+
+## 2026-12-05 — PWA EU whitespace pass (same design, more breathing room)
 
 Changed (spacing / measure only — palette, type, brutal shadows and colour blocks unchanged):
 - **Content column:** page shells `max-w-[1400px] px-5` → `max-w-[1280px] px-5 sm:px-8 marketing:px-12` across 25 pages/components; `.app-shell` 1400 → 1280px; detail pages (`ponuka/[id]`, `profesionali/[id]`, `app/buy-credits`) use the same gutters.

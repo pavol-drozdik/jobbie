@@ -2,7 +2,7 @@
 
   <div class="min-h-screen bg-marketing-mint pb-20 font-dmSans">
 
-    <div class="mx-auto box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
+    <div class="mx-auto box-border w-full max-w-[1400px] px-5">
 
       <section
 

@@ -2,7 +2,7 @@
   <NuxtLink
     :to="to"
     :class="[
-      'group flex min-h-[132px] flex-col rounded-[18px] border-2 border-[#e5e7eb] bg-white p-6 shadow-[0px_2px_4px_rgba(0,0,0,0.06)] transition-colors',
+      'group flex min-h-[132px] flex-col rounded-[18px] border-2 border-[#e5e7eb] bg-white px-5 py-6 shadow-[0px_2px_4px_rgba(0,0,0,0.06)] transition-colors',
       disabled
         ? 'pointer-events-none is-disabled-cursor opacity-55'
         : 'hover:border-marketing-green hover:bg-marketing-mint/40',

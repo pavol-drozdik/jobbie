@@ -19,7 +19,7 @@
     :redirect-path="redirectPath"
   />
   <div v-else class="min-h-screen bg-marketing-mint font-dmSans text-black">
-    <div class="mx-auto box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12 pb-16 pt-0">
+    <div class="mx-auto box-border w-full max-w-[1400px] px-5 pb-16 pt-0">
       <template v-if="employerGate">
         <div class="mt-[30px]">
           <h1 class="m-0 font-dmSans text-[28px] font-extrabold leading-tight text-black sm:text-[32px]">

@@ -4,10 +4,10 @@
     aria-label="Úvod"
   >
     <div
-      class="mx-auto w-full max-w-[1280px] px-5 pb-14 pt-10 sm:px-8 marketing:px-12 marketing:py-20 marketingXl:py-24"
+      class="mx-auto w-full max-w-[1440px] px-5 pb-14 pt-10 marketing:px-12 marketing:py-20 marketingXl:px-16 marketingXl:py-24"
     >
       <div
-        class="grid grid-cols-1 items-center gap-10 marketing:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] marketing:gap-8 marketingXl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] marketingXl:gap-16"
+        class="grid grid-cols-1 items-center gap-10 marketing:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] marketing:gap-8 marketingXl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] marketingXl:gap-12"
       >
         <div class="min-w-0">
           <h1
@@ -108,7 +108,7 @@
               </NuxtLink>
             </div>
           </div>
-          <div class="mt-8 grid w-full max-w-[640px] grid-cols-1 gap-4 min-[520px]:grid-cols-2 marketing:mt-10">
+          <div class="mt-8 grid w-full max-w-[640px] grid-cols-1 gap-x-3 gap-y-4 min-[520px]:grid-cols-2 marketing:mt-10">
             <NuxtLink
               :to="ROUTES.find"
               class="flex items-center gap-3 rounded-2xl bg-[#10231A] p-4 no-underline shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#FF9ED2] transition-opacity hover:opacity-95 marketing:p-5"

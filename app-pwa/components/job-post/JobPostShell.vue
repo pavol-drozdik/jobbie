@@ -2,7 +2,7 @@
   <div class="cv-form box-border w-full bg-marketing-mint px-5 pt-[24px] font-dmSans text-black">
     <div
       ref="shellRef"
-      class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-6 marketing:gap-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)]"
+      class="mx-auto grid w-full max-w-[1400px] grid-cols-1 items-start gap-x-[22px] gap-y-6 marketing:gap-y-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)]"
     >
       <aside
         id="job-post-sidebar"
@@ -46,7 +46,7 @@
             />
           </div>
         </div>
-        <div class="overflow-visible p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
+        <div class="overflow-visible p-[34px] max-[820px]:px-[18px] max-[820px]:py-7 marketingXl:py-11">
           <h1 v-if="pageTitle" class="m-0 mb-8 text-[28px] font-extrabold leading-tight text-black max-sm:text-[24px]">
             {{ pageTitle }}
           </h1>

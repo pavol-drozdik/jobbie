@@ -7,7 +7,7 @@
       aria-label="Hlavná navigácia"
     >
       <div
-        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[1376px] items-center justify-between gap-3 rounded-full bg-white px-[15px] marketingXl:px-5 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
+        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[2000px] items-center justify-between gap-3 rounded-full bg-white px-[15px] shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
       >
         <div class="relative flex h-full w-full items-center gap-2 marketingXl:gap-3">
           <AppBrandLogo
@@ -20,7 +20,7 @@
             class="hidden min-w-0 flex-1 flex-wrap justify-center marketingXl:flex"
             aria-label="Odkazy"
           >
-            <div class="flex flex-nowrap items-center justify-center gap-1">
+            <div class="flex flex-nowrap items-center justify-center gap-1.5">
               <div
                 v-for="group in navGroups"
                 :key="group.id"
@@ -54,7 +54,7 @@
                   role="menu"
                 >
                   <div class="h-2" aria-hidden="true" />
-                  <div class="rounded-2xl border border-black/10 bg-white p-3 shadow-[0_12px_28px_rgba(0,0,0,0.12)]">
+                  <div class="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-[0_12px_28px_rgba(0,0,0,0.12)]">
                   <template v-for="item in group.items" :key="`${group.id}-${item.label}`">
                     <NuxtLink
                       v-if="item.to"
@@ -107,13 +107,13 @@
               <div class="hidden items-center gap-2 marketingXl:flex">
                 <NuxtLink
                   :to="registerTo"
-                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-2 border-jobbie-ink bg-jobbie-pink px-5 text-[17px] font-bold text-jobbie-ink no-underline"
+                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-2 border-jobbie-ink bg-jobbie-pink px-4 text-[17px] font-bold text-jobbie-ink no-underline"
                 >
                   {{ S.navRegister }}
                 </NuxtLink>
                 <NuxtLink
                   :to="loginTo"
-                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-none bg-marketing-green px-5 text-[17px] font-bold text-white no-underline"
+                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-none bg-marketing-green px-4 text-[17px] font-bold text-white no-underline"
                 >
                   {{ S.signIn }}
                 </NuxtLink>

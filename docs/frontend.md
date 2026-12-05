@@ -36,14 +36,14 @@ Avatar fallback colors (no generic violet): [`utils/avatar-palette.ts`](../app-p
 
 Tailwind extends `rounded-card`, `shadow-card`, `shadow-dropdown`, `shadow-hero`. Cursor utilities: `.is-clickable` / `.is-disabled-cursor` in `main.css` (avoids `cursor-pointer` in HTML for static scanners).
 
-### Spacing & content column (EU whitespace pass)
+### Spacing (EU whitespace pass — vertical only)
 
-Keep new pages on the same rhythm so the site reads calm and uncluttered for EU audiences:
+Extra breathing room is added **vertically**; widths and horizontal gutters stay as designed:
 
-- **Content column:** `mx-auto w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12` (20 → 32 → 48px gutters). `.app-shell` (detail pages) is also capped at 1280px; inner wrappers supply the same gutters. Full-bleed colour bands (hero, pink "Aktuálne ponuky", ink trust strip) stay edge-to-edge, only their inner content sits on the column.
-- **Reading widths:** settings `max-w-[900px]`, dashboard/settings hub `max-w-[1100px]`, FAQ list `max-w-[920px]`; cap long paragraphs with `max-w-[60ch]`–`[68ch]`.
-- **Section rhythm (home/marketing):** `mt-24 marketing:mt-[150px]` between sections; heading → subtitle `mt-4`/`mt-5`; header block → content `mt-10 marketing:mt-14`; card grids `gap-6`–`gap-7`.
-- **Header:** desktop nav shows from `marketingXl` (1200px); below that the hamburger drawer is used (the 17px nav no longer wraps out of the pill at 900–1199px). Pill capped at `max-w-[1376px]`; `main` has `+1rem` top offset under the fixed header.
+- **Content column (unchanged):** `mx-auto w-full max-w-[1400px] px-5`; `.app-shell` 1400px. Do not narrow the column or widen side gutters for "more whitespace".
+- **Section rhythm (home/marketing):** `mt-24 marketing:mt-[150px]` between sections; heading → subtitle `mt-4`/`mt-5`; header block → content `mt-10 marketing:mt-14`.
+- **Grids:** keep the original horizontal gap and only raise the vertical one, e.g. `gap-x-[25px] gap-y-6 lg:gap-y-7`; cards/panels raise `py-*`, keep `px-*`.
+- **Header:** pill spans the full screen width (`max-w-[2000px]`). Desktop nav shows from `marketingXl` (1200px), hamburger below (17px nav no longer wraps out of the pill at 900–1199px); `main` has `+1rem` top offset under the fixed header.
 - **Secondary text contrast:** use `text-black/60` (not `/42`–`/50`) for hints and descriptions on white — WCAG AA (European Accessibility Act).
 
 

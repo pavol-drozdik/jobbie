@@ -9,7 +9,7 @@
     </div>
     <HomeHeroSection />
     <section class="border-b-2 border-jobbie-ink bg-jobbie-ink" aria-label="Prečo Jobbie">
-      <div class="mx-auto grid w-full max-w-[1280px] grid-cols-2 gap-6 px-5 sm:px-8 py-9 marketing:grid-cols-4 marketing:px-12 marketing:py-11">
+      <div class="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-x-6 gap-y-8 px-5 py-9 marketing:grid-cols-4 marketing:px-12 marketing:py-11">
         <div v-for="(item, i) in homeTrustItems" :key="item.value" class="flex flex-col gap-1">
           <span class="font-display text-[26px] font-extrabold marketing:text-[34px]" :class="i % 2 ? 'text-jobbie-pink' : 'text-jobbie-lime'">{{ item.value }}</span>
           <span class="font-dmSans text-[15px] font-medium text-[#D7E3DB]">{{ item.label }}</span>
@@ -18,17 +18,17 @@
     </section>
 
     <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
+      <div class="box-border w-full max-w-[1400px] px-5">
         <div class="flex flex-col gap-3 marketing:flex-row marketing:items-end marketing:justify-between">
           <div>
             <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
               Aká práca ti <span class="text-marketing-green">sadne?</span>
             </h2>
-            <p class="m-0 mt-4 max-w-[60ch] font-dmSans text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Od sťahovania cez eventy až po záhradu.</p>
+            <p class="m-0 mt-4 font-dmSans text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Od sťahovania cez eventy až po záhradu.</p>
           </div>
           <NuxtLink :to="ROUTES.find" class="font-dmSans text-[17px] font-bold text-jobbie-ink underline decoration-2 underline-offset-4">Všetky ponuky</NuxtLink>
         </div>
-        <div class="mt-10 grid w-full grid-cols-2 gap-4 min-[700px]:grid-cols-3 marketing:mt-14 lg:grid-cols-5 lg:gap-6">
+        <div class="mt-10 grid w-full grid-cols-2 gap-4 min-[700px]:grid-cols-3 marketing:mt-14 lg:grid-cols-5 lg:gap-x-5 lg:gap-y-6">
           <NuxtLink
             v-for="cat in CATEGORIES"
             :key="cat"
@@ -49,13 +49,13 @@
     </section>
 
     <section ref="latestJobsSectionRef" class="mt-24 flex w-full flex-col items-center border-y-2 border-jobbie-ink bg-jobbie-pinkSoft py-20 marketing:mt-[150px] marketing:py-[120px]">
-      <div class="box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
-        <div class="mb-10 flex w-full flex-col items-start gap-5 md:flex-row md:items-end md:justify-between marketing:mb-14">
+      <div class="box-border w-full max-w-[1400px] px-5">
+        <div class="mb-10 flex w-full flex-col items-start gap-x-4 gap-y-5 md:flex-row md:items-end md:justify-between marketing:mb-14">
           <div>
             <h2 class="mb-0 mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
               Aktuálne<span class="text-marketing-green"> ponuky</span>
             </h2>
-            <p class="m-0 mt-4 max-w-[60ch] text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Najnovšie ponuky pripravené priamo pre teba</p>
+            <p class="m-0 mt-4 text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Najnovšie ponuky pripravené priamo pre teba</p>
           </div>
           <NuxtLink :to="ROUTES.find" class="jb-btn jb-btn--ink text-[17px] marketing:text-xl">Zobraziť všetky ponuky</NuxtLink>
         </div>
@@ -70,7 +70,7 @@
             </div>
           </div>
           <div v-else-if="gridJobs.length === 0" class="px-2 py-6 text-[17px] font-medium text-black/65 marketing:text-[22px]">{{ S.noJobsYet }}</div>
-          <div v-else class="grid w-full max-w-[1280px] grid-cols-1 gap-5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-4 min-[1100px]:gap-7">
+          <div v-else class="grid w-full max-w-[1400px] grid-cols-1 gap-5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-4 min-[1100px]:gap-x-[25px] min-[1100px]:gap-y-7">
             <NuxtLink
               v-for="job in gridJobs"
               :key="job.id"
@@ -141,7 +141,7 @@
     </section>
 
     <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1280px] flex-col gap-10 px-5 sm:px-8 marketing:gap-14 marketing:px-12">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-10 px-5 marketing:gap-14">
         <div class="flex flex-col gap-5 marketing:flex-row marketing:items-end marketing:justify-between">
           <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">Ako Jobbie funguje?</h2>
           <div
@@ -163,11 +163,11 @@
             </button>
           </div>
         </div>
-        <ol class="m-0 grid list-none grid-cols-1 gap-5 p-0 min-[700px]:grid-cols-3 marketing:gap-7" aria-live="polite">
+        <ol class="m-0 grid list-none grid-cols-1 gap-5 p-0 min-[700px]:grid-cols-3" aria-live="polite">
           <li
             v-for="(step, i) in homeSteps"
             :key="`${homeCarouselRole}-${i}`"
-            class="flex flex-col gap-4 rounded-[20px] p-7 shadow-brutal marketing:p-10"
+            class="flex flex-col gap-4 rounded-[20px] px-6 py-7 shadow-brutal marketing:px-8 marketing:py-10"
             :class="['bg-jobbie-lime', 'bg-white', 'bg-jobbie-pink'][i % 3]"
           >
             <span class="font-display text-[56px] font-extrabold leading-none text-jobbie-ink">{{ step.number }}</span>
@@ -179,12 +179,12 @@
     </section>
 
     <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1280px] flex-col gap-12 px-5 sm:px-8 marketing:px-12 marketing:flex-row marketing:items-center marketing:gap-24">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-12 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
         <div class="w-full marketing:w-1/2">
           <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
             Tisíce ponúk. <br> <span class="text-marketing-green">Jeden web.</span>
           </h2>
-          <p class="mb-0 mt-5 max-w-[34ch] font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní pracovnej ponuky a začni zarábať čo najskôr</p>
+          <p class="mb-0 mt-5 font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní pracovnej ponuky a začni zarábať čo najskôr</p>
           <ul class="m-0 mt-8 flex list-none flex-col gap-4 p-0 marketing:mt-10 marketing:gap-5">
             <li v-for="(point, i) in seekerPoints" :key="point" class="flex items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-jobbie-ink bg-jobbie-lime font-dmSans text-lg font-bold text-jobbie-ink">{{ i + 1 }}</span>
@@ -199,7 +199,7 @@
     </section>
 
     <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1280px] flex-col gap-12 px-5 sm:px-8 marketing:px-12 marketing:flex-row marketing:items-center marketing:gap-24">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-12 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
         <div class="order-2 w-full pb-6 marketing:order-none marketing:w-1/2">
           <HomeFeatureIllustration variant="employer" />
         </div>
@@ -207,7 +207,7 @@
           <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
             Tisíce uchádzačov. <br> <span class="text-marketing-green">Jeden inzerát.</span>
           </h2>
-          <p class="mb-0 mt-5 max-w-[34ch] font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní uchádzača.</p>
+          <p class="mb-0 mt-5 font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní uchádzača.</p>
           <ul class="m-0 mt-8 flex list-none flex-col gap-4 p-0 marketing:mt-10 marketing:gap-5">
             <li v-for="(point, i) in employerPoints" :key="point" class="flex items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-jobbie-ink bg-jobbie-pink font-dmSans text-lg font-bold text-jobbie-ink">{{ i + 1 }}</span>
@@ -219,7 +219,7 @@
     </section>
 
     <section class="mt-24 flex w-full justify-center px-4 marketing:mt-[150px]">
-      <div class="flex w-full max-w-[1184px] flex-col gap-10 rounded-[28px] bg-jobbie-ink p-8 sm:p-10 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#FF9ED2] marketing:flex-row marketing:items-center marketing:gap-16 marketing:p-20">
+      <div class="flex w-full max-w-[1360px] flex-col gap-10 rounded-[28px] bg-jobbie-ink px-7 py-8 sm:py-10 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#FF9ED2] marketing:flex-row marketing:items-center marketing:gap-12 marketing:px-16 marketing:py-20">
         <div class="flex min-w-0 flex-1 flex-col gap-4">
           <span class="w-fit rounded-full bg-jobbie-pink px-3 py-1 font-dmSans text-sm font-bold text-jobbie-ink">Jobbie</span>
           <h2 class="m-0 font-dmSans text-[32px] font-extrabold leading-[1.05] text-white marketing:text-[52px]">

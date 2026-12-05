@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-marketing-mint font-dmSans text-black">
-    <div class="mx-auto box-border w-full max-w-[1280px] px-5 pb-16 pt-5 sm:px-8 sm:pt-7 marketing:px-12">
+    <div class="mx-auto box-border w-full max-w-[1400px] px-4 pb-16 pt-5 sm:px-5 sm:pt-7">
       <NuxtLink
         to="/ponuky-na-email"
         class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-marketing-green hover:underline"

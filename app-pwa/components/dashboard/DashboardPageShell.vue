@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-16 pt-6 font-dmSans text-black sm:px-8 lg:pb-24 lg:pt-10">
+  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-16 pt-6 font-dmSans text-black lg:pb-24 lg:pt-10">
     <NuxtLink
       :to="ROUTES.profile"
       class="mb-6 inline-flex items-center gap-1.5 text-[14px] font-semibold text-marketing-green hover:underline"
@@ -16,7 +16,7 @@
       </p>
     </header>
     <div
-      class="rounded-[20px] bg-white px-5 py-7 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-10 sm:py-9"
+      class="rounded-[20px] bg-white px-5 py-7 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-8 sm:py-9"
     >
       <slot name="role-tabs" />
       <slot />

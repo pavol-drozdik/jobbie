@@ -1,6 +1,6 @@
 <template>
   <section
-    class="rounded-[20px] bg-white px-6 py-7 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-9 sm:py-8"
+    class="rounded-[20px] bg-white px-6 py-7 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-8 sm:py-8"
   >
     <header class="mb-3">
       <div class="flex items-start gap-3">

@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-16 pt-6 font-dmSans text-black sm:px-8 lg:pb-24 lg:pt-10">
+  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-16 pt-6 font-dmSans text-black lg:pb-24 lg:pt-10">
     <NuxtLink
       :to="ROUTES.profile"
       class="mb-6 inline-flex items-center gap-1.5 text-[14px] font-semibold text-marketing-green hover:underline"
@@ -15,7 +15,7 @@
         {{ S.settingsDashboardDescription }}
       </p>
     </header>
-    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+    <div class="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-6">
       <SettingsDashboardCard
         to="/nastavenia/profil"
         :title="S.settingsCardProfil"

@@ -2,9 +2,9 @@
   <footer
     class="relative mt-20 w-full bg-marketing-mint border-t-2 border-[#10231A] pb-[max(6rem,calc(4rem+env(safe-area-inset-bottom,0px)))] pt-16 font-dmSans marketing:mt-28 marketing:pb-12 marketing:pt-20"
   >
-    <div class="mx-auto w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
+    <div class="mx-auto w-full max-w-[1320px] px-5 marketing:px-12">
       <div
-        class="grid grid-cols-1 gap-10 sm:grid-cols-2 marketing:grid-cols-[1.05fr_0.95fr_1fr_1.6fr] marketing:gap-x-16 marketing:gap-y-12"
+        class="grid grid-cols-1 gap-10 sm:grid-cols-2 marketing:grid-cols-[1.05fr_0.95fr_1fr_1.6fr] marketing:gap-x-12 marketing:gap-y-12"
       >
         <div class="flex min-w-0 flex-col gap-5 sm:col-span-2 marketing:col-span-1">
           <AppBrandLogo

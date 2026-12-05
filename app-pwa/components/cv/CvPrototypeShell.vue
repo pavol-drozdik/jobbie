@@ -8,7 +8,7 @@
     />
     <div
       ref="shellRef"
-      class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-6 marketing:gap-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)] min-[1201px]:grid-cols-[280px_minmax(0,1fr)]"
+      class="mx-auto grid w-full max-w-[1400px] grid-cols-1 items-start gap-x-[22px] gap-y-6 marketing:gap-y-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)] min-[1201px]:grid-cols-[280px_minmax(0,1fr)]"
     >
       <aside
         id="cv-sidebar"
@@ -65,7 +65,7 @@
           />
         </div>
         <!-- Step 1 -->
-        <div v-show="parentStep === 0" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
+        <div v-show="parentStep === 0" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-7 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">
@@ -161,7 +161,7 @@
           </div>
         </div>
         <!-- Step 2 -->
-        <div v-show="parentStep === 1" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
+        <div v-show="parentStep === 1" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-7 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">
@@ -836,7 +836,7 @@
           </div>
         </div>
         <!-- Step 3 -->
-        <div v-show="parentStep === 2" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
+        <div v-show="parentStep === 2" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-7 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">

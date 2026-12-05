@@ -1,6 +1,6 @@
 <template>
   <div class="app-shell">
-    <div class="frame-surface px-5 py-4 sm:px-8 marketing:px-12 marketing:py-6">
+    <div class="frame-surface px-3 py-4 marketing:py-6">
       <ProfileBuyCreditsPanel :embedded="false" />
     </div>
   </div>

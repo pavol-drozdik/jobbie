@@ -1,6 +1,6 @@
 <template>
   <section class="mt-[32px] w-full px-5 pb-12 font-dmSans">
-    <div class="mx-auto flex w-full max-w-[1280px] flex-col gap-8 marketing:flex-row marketing:items-center marketing:gap-10">
+    <div class="mx-auto flex w-full max-w-[1400px] flex-col gap-8 marketing:flex-row marketing:items-center marketing:gap-10">
       <div class="w-full marketing:w-1/2">
         <h1 class="m-0 font-dmSans text-[34px] font-extrabold leading-[1.08] text-black marketing:text-[54px] marketing:leading-[1.02]">
           {{ title }}
