@@ -279,7 +279,7 @@ Operator Discord alerting (production): [`websupport-vps-deployment/OPS-DISCORD-
 | Tag `backend-v*` | `backend-ghcr` | Staging VPS |
 | Manual | `backend-ghcr` / **deploy-staging** / **deploy-production** | Redeploy existing tag |
 
-Image tags: `staging-YYYY.MM.DD-<sha7>` on staging branch; `YYYY.MM.DD-<sha7>` on main. Private GHCR: `read:packages` PAT on each VPS deploy.
+Image tags: `staging-YYYY.MM.DD-<sha7>` on staging branch; `YYYY.MM.DD-<sha7>` on main. The image build context is the repo root; the root [`.dockerignore`](../.dockerignore) keeps everything except `backend-ts/` sources out (notably the runner's x64 `node_modules` from the test step). Private GHCR: `read:packages` PAT on each VPS deploy.
 
 **Git:** create `staging` branch; merge features → `staging` → test → merge `staging` → `main` for production. Supabase migrations are a separate manual step (staging DB first, then prod).
 

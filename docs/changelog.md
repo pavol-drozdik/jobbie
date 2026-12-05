@@ -1,4 +1,14 @@
-﻿## 2026-12-05 — Admin desktop 2.0: Tauri + Rust rewrite (replaces Electron + Nest)
+﻿## 2026-12-05 — GitHub Actions fixes (CI green again)
+
+Why: `backend-ci` failed on every push — both `npm audit --omit=dev --audit-level=high` jobs (backend 1 critical / 13 high, PWA 9 critical / 51 high) were red; tests, builds and `security-check.sh` were fine.
+
+- **backend-ts:** `npm audit fix` (lockfile); `multer` 2.2.0 → 2.5.0 (pinned; six DoS advisories, also applied through the `@nestjs/platform-express` override); `nodemailer` ^9 → ^10.6.3 (same `createTransport` / `sendMail` / `verify` API, CJS build kept). 456 tests + build pass; only 3 moderate `archiver` advisories left.
+- **app-pwa:** dependencies updated within existing ranges (Nuxt / Vite / Vue / Tiptap / pdfjs / Capacitor patches). npm 10.9.0 crashes on this tree (`Cannot read properties of null (reading 'edgesOut')` in `#loadPeerSet`), so the lockfile was resolved with npm 11 and synced with npm 10.9.11; `npm ci` passes on both. Overrides: `tar` ^8.1.3 (every 7.x is vulnerable) with `@capacitor/cli` kept on tar ^7.5.24 (dev-only; its template extraction calls `tar.default`), and `ws` ^8.23.1 (`engine.io-client` pins `~8.21`). 265 tests, `npm run build` and the Cloudflare Pages build + worker esbuild bundle pass.
+- **jobbie-admin/app:** `npm audit fix` + Tiptap aligned on ^3.35.1 (ProseMirror XSS, Tiptap prototype-pollution advisories); vue-tsc build passes.
+- **Workflows:** `actions/checkout`, `setup-node`, `upload-artifact`, `download-artifact` v4 → v5 (Node 24 runtime; Node 20 actions are EOL) and `github/codeql-action` v3 → v4 (v3 retired December 2026).
+- **Docker:** root `.dockerignore` for the backend image build (context = repo root), so the runner's x64 `node_modules` and unrelated apps are no longer sent to the build.
+
+## 2026-12-05 — Admin desktop 2.0: Tauri + Rust rewrite (replaces Electron + Nest)
 
 Why: the 1.x admin often failed to start — Electron spawned a separate NestJS process (native `ssh2` ABI mismatches, slow boot, port 3099 races, empty `%APPDATA%` `.env` overriding bundled secrets).
 

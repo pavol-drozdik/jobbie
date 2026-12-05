@@ -1,0 +1,20 @@
+# Build context for websupport-vps-deployment/Dockerfile is the repo root, but the image
+# only needs backend-ts/ sources. In CI the runner has already run `npm ci` + `nest build`
+# in backend-ts (x64 binaries) — never send those into the arm64/amd64 image build.
+**/node_modules
+**/dist
+**/.output
+**/.nuxt
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+.claude
+.cursor
+app-pwa
+jobbie-admin
+docs
+supabase
