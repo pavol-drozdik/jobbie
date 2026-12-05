@@ -1,6 +1,6 @@
 <template>
   <section :class="rootClass">
-    <header class="mb-5 flex items-start gap-3">
+    <header class="mb-6 flex items-start gap-3">
       <span
         v-if="icon"
         class="flex size-10 shrink-0 items-center justify-center rounded-full bg-marketing-panel text-marketing-green"
@@ -80,6 +80,6 @@ const statusPillClass = computed(() => {
 })
 
 const rootClass = computed(() =>
-  props.first ? 'pb-10' : 'border-t border-black/10 pt-10 pb-10',
+  props.first ? 'pb-12' : 'border-t border-black/10 pt-12 pb-12',
 )
 </script>

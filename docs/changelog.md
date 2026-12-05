@@ -1,4 +1,9 @@
-﻿## 2026-12-05 — PWA header pill narrower again
+﻿## 2026-12-05 — Landing hero behind header + more vertical whitespace
+
+- **pages/index.vue + HomeHeroSection:** landing page uses `layoutMainFlushTop`; lime hero now runs up behind the fixed header pill (top border removed, `.home-hero-inner` offsets content by header height + extra space). Promo-credits banner moved below the hero.
+- **Vertical spacing round 2 (no horizontal changes):** home sections `mt-28 marketing:mt-[180px]`, larger heading/content gaps, trust strip, pink jobs band, CTA, app-download band, blog/FAQ/newsletter; footer top margin/padding; `main` offset under header `+1.5rem`; catalog filter hero padding/margins and card grid `gap-y-*`; detail page top/bottom padding; settings/dashboard shells, section cards, toggle rows; wizard form padding, grid row gap and footer.
+
+## 2026-12-05 — PWA header pill narrower again
 
 - **layouts/app.vue:** header pill back to `max-w-[1376px]` (centred) per product feedback; content column stays `max-w-[1400px] px-5`.
 

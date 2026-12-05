@@ -1,10 +1,10 @@
 <template>
   <section
-    class="relative w-full overflow-hidden border-y-2 border-[#10231A] bg-[#C8F03C] marketing:mt-6"
+    class="relative w-full overflow-hidden border-b-2 border-[#10231A] bg-[#C8F03C]"
     aria-label="Úvod"
   >
     <div
-      class="mx-auto w-full max-w-[1440px] px-5 pb-14 pt-10 marketing:px-12 marketing:py-20 marketingXl:px-16 marketingXl:py-24"
+      class="home-hero-inner mx-auto w-full max-w-[1440px] px-5 pb-16 marketing:px-12 marketing:pb-24 marketingXl:px-16 marketingXl:pb-28"
     >
       <div
         class="grid grid-cols-1 items-center gap-10 marketing:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] marketing:gap-8 marketingXl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] marketingXl:gap-12"
@@ -397,3 +397,27 @@ onBeforeUnmount(() => {
   }
 })
 </script>
+
+<style scoped>
+/*
+ * The landing page uses `layoutMainFlushTop`, so the lime hero runs up behind the
+ * fixed header pill. Offset content by the header height (layouts/app.vue:
+ * 0.625rem margin + 4.375rem pill + safe area) plus vertical breathing room.
+ */
+.home-hero-inner {
+  --home-hero-header-offset: calc(0.625rem + 4.375rem + max(0.25rem, env(safe-area-inset-top, 0px)));
+  padding-top: calc(var(--home-hero-header-offset) + 3rem);
+}
+
+@media (min-width: 900px) {
+  .home-hero-inner {
+    padding-top: calc(var(--home-hero-header-offset) + 5.5rem);
+  }
+}
+
+@media (min-width: 1200px) {
+  .home-hero-inner {
+    padding-top: calc(var(--home-hero-header-offset) + 6.5rem);
+  }
+}
+</style>

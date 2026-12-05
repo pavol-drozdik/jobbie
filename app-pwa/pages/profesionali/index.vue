@@ -1,7 +1,7 @@
 <template>
   <div ref="firmyShellRef" class="mx-auto w-full max-w-[1400px] box-border px-5 pb-10 font-dmSans text-black/80">
     <section :class="catalogFilterHeroClass">
-      <h1 class="m-0 mb-6 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-8 marketing:text-[34px]">
+      <h1 class="m-0 mb-7 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-10 marketing:text-[34px]">
         {{ S.firmyTitle }}
       </h1>
       <ListMobileFiltersDropdown
@@ -67,7 +67,7 @@
       </button>
     </section>
     <section class="w-full">
-      <div class="grid w-full max-w-[1400px] grid-cols-1 gap-x-[25px] gap-y-6 sm:grid-cols-2 lg:gap-y-7 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid w-full max-w-[1400px] grid-cols-1 gap-x-[25px] gap-y-8 sm:grid-cols-2 lg:gap-y-10 lg:grid-cols-3 xl:grid-cols-4">
         <template v-if="loading">
           <div
             v-for="n in 8"

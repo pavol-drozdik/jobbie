@@ -13,7 +13,7 @@ export const authMarketingPanelRegisterClass =
 
 /** Green gradient banner above catalog filters. */
 export const catalogFilterHeroClass =
-  'catalog-filter-hero mb-12 mt-4 w-full rounded-card bg-jobbie-lime jb-on-light px-6 py-6 shadow-hero sm:py-8 marketing:mb-16 marketing:mt-6 marketing:px-[50px] marketing:py-14'
+  'catalog-filter-hero mb-14 mt-6 w-full rounded-card bg-jobbie-lime jb-on-light px-6 py-8 shadow-hero sm:py-10 marketing:mb-20 marketing:mt-10 marketing:px-[50px] marketing:py-16'
 
 /** Chat list page outer shell. */
 export const chatPageRootClass =

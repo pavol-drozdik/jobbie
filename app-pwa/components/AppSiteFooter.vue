@@ -1,6 +1,6 @@
 <template>
   <footer
-    class="relative mt-20 w-full bg-marketing-mint border-t-2 border-[#10231A] pb-[max(6rem,calc(4rem+env(safe-area-inset-bottom,0px)))] pt-16 font-dmSans marketing:mt-28 marketing:pb-12 marketing:pt-20"
+    class="relative mt-24 w-full bg-marketing-mint border-t-2 border-[#10231A] pb-[max(6rem,calc(4rem+env(safe-area-inset-bottom,0px)))] pt-20 font-dmSans marketing:mt-36 marketing:pb-14 marketing:pt-24"
   >
     <div class="mx-auto w-full max-w-[1320px] px-5 marketing:px-12">
       <div
@@ -168,7 +168,7 @@
       </div>
 
       <div
-        class="mt-16 flex flex-col items-start gap-4 border-t border-black/8 pt-6 marketing:flex-row marketing:items-center marketing:justify-between marketing:gap-5"
+        class="mt-20 flex flex-col items-start gap-4 border-t border-black/8 pt-7 marketing:flex-row marketing:items-center marketing:justify-between marketing:gap-5"
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p class="m-0 font-dmSans text-[14.5px] font-normal text-marketing-abBottom">

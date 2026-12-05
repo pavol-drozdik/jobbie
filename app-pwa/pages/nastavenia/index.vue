@@ -1,13 +1,13 @@
 <template>
-  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-16 pt-6 font-dmSans text-black lg:pb-24 lg:pt-10">
+  <div class="mx-auto box-border w-full max-w-[1100px] px-5 pb-20 pt-8 font-dmSans text-black lg:pb-28 lg:pt-14">
     <NuxtLink
       :to="ROUTES.profile"
-      class="mb-6 inline-flex items-center gap-1.5 text-[14px] font-semibold text-marketing-green hover:underline"
+      class="mb-8 inline-flex items-center gap-1.5 text-[14px] font-semibold text-marketing-green hover:underline"
     >
       <AppIcon name="chevron-left" :size="16" class="opacity-80" />
       {{ S.settingsBackToProfile }}
     </NuxtLink>
-    <header class="mb-8 lg:mb-10">
+    <header class="mb-10 lg:mb-12">
       <h1 class="m-0 font-dmSans text-[28px] font-extrabold leading-tight sm:text-[32px]">
         {{ S.settingsTitle }}
       </h1>
@@ -15,7 +15,7 @@
         {{ S.settingsDashboardDescription }}
       </p>
     </header>
-    <div class="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-6">
+    <div class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-8">
       <SettingsDashboardCard
         to="/nastavenia/profil"
         :title="S.settingsCardProfil"

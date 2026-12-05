@@ -1,7 +1,7 @@
 <template>
   <section
     ref="shellRef"
-    class="mb-12 mt-4 w-full max-w-[1400px] rounded-[20px] bg-jobbie-lime jb-on-light shadow-hero px-6 py-6 sm:py-8 marketing:mb-16 marketing:mt-6 marketing:px-[50px] marketing:py-14"
+    class="mb-14 mt-6 w-full max-w-[1400px] rounded-[20px] bg-jobbie-lime jb-on-light shadow-hero px-6 py-8 sm:py-10 marketing:mb-20 marketing:mt-10 marketing:px-[50px] marketing:py-16"
   >
     <h1
       v-if="pageTitle"

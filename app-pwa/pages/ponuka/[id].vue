@@ -1,7 +1,7 @@
 <template>
   <div class="app-shell">
     <div class="frame-surface min-w-0">
-      <div class="mx-auto box-border w-full min-w-0 max-w-full overflow-visible px-3.5 pb-16 pt-4 sm:px-5 marketing:pb-24 marketing:pt-6">
+      <div class="mx-auto box-border w-full min-w-0 max-w-full overflow-visible px-3.5 pb-20 pt-6 sm:px-5 marketing:pb-28 marketing:pt-10">
         <AppDetailPageSkeleton v-if="loading" />
         <template v-else-if="job">
           <div

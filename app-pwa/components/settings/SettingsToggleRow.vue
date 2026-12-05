@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex min-h-[52px] items-start justify-between gap-4 py-5 first:pt-0 last:pb-0"
+    class="flex min-h-[52px] items-start justify-between gap-4 py-6 first:pt-0 last:pb-0"
     :class="disabled ? 'opacity-50' : ''"
   >
     <div class="min-w-0 flex-1">

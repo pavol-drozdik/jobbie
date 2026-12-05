@@ -1,5 +1,5 @@
 <template>
-  <div class="grid min-w-0 w-full grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2 marketing:grid-cols-3 marketing:gap-y-7">
+  <div class="grid min-w-0 w-full grid-cols-1 gap-x-5 gap-y-7 md:grid-cols-2 marketing:grid-cols-3 marketing:gap-y-8">
     <!-- Jobs: publish date | CV: experience -->
     <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-experience" class="font-dmSans text-base font-semibold text-white/90">

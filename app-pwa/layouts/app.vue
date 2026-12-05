@@ -579,14 +579,14 @@ function toggleDesktopGroup(id: string): void {
 .app-layout-main {
   min-height: 0;
   overflow: visible;
-  padding-top: calc(0.625rem + 4.375rem + 1rem + max(0.25rem, env(safe-area-inset-top, 0px)));
+  padding-top: calc(0.625rem + 4.375rem + 1.5rem + max(0.25rem, env(safe-area-inset-top, 0px)));
 }
 .app-layout-main--flush-top {
   padding-top: 0;
 }
 @media (min-width: 900px) {
   .app-layout-main {
-    padding-top: calc(0.625rem + 4.375rem + 1rem + max(0.25rem, env(safe-area-inset-top, 0px)));
+    padding-top: calc(0.625rem + 4.375rem + 1.5rem + max(0.25rem, env(safe-area-inset-top, 0px)));
   }
   .app-layout-main--flush-top {
     padding-top: 0;

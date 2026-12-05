@@ -647,7 +647,7 @@ const skeletonCount = 8
     class="mx-auto w-full max-w-[1400px] box-border px-5 pb-10 font-dmSans text-black/80"
   >
     <section :class="catalogFilterHeroClass">
-      <h1 class="m-0 mb-6 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-8 marketing:text-[34px]">
+      <h1 class="m-0 mb-7 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-10 marketing:text-[34px]">
         {{ S.navCvDatabaseTitle }}
       </h1>
 

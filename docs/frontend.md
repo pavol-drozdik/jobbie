@@ -41,9 +41,10 @@ Tailwind extends `rounded-card`, `shadow-card`, `shadow-dropdown`, `shadow-hero`
 Extra breathing room is added **vertically**; widths and horizontal gutters stay as designed:
 
 - **Content column (unchanged):** `mx-auto w-full max-w-[1400px] px-5`; `.app-shell` 1400px. Do not narrow the column or widen side gutters for "more whitespace".
-- **Section rhythm (home/marketing):** `mt-24 marketing:mt-[150px]` between sections; heading → subtitle `mt-4`/`mt-5`; header block → content `mt-10 marketing:mt-14`.
+- **Section rhythm (home/marketing):** `mt-28 marketing:mt-[180px]` between sections; heading → subtitle `mt-5`; header block → content `mt-12 marketing:mt-16`.
+- **Landing hero under header:** `pages/index.vue` sets `layoutMainFlushTop`, so the lime `HomeHeroSection` starts at the top of the page behind the fixed header pill; `.home-hero-inner` pads the top by the header height (+3rem / +5.5rem ≥900px / +6.5rem ≥1200px). The promo-credits banner renders below the hero.
 - **Grids:** keep the original horizontal gap and only raise the vertical one, e.g. `gap-x-[25px] gap-y-6 lg:gap-y-7`; cards/panels raise `py-*`, keep `px-*`.
-- **Header:** pill capped at `max-w-[1376px]` (centred, not edge to edge). Desktop nav shows from `marketingXl` (1200px), hamburger below (17px nav no longer wraps out of the pill at 900–1199px); `main` has `+1rem` top offset under the fixed header.
+- **Header:** pill capped at `max-w-[1376px]` (centred, not edge to edge). Desktop nav shows from `marketingXl` (1200px), hamburger below (17px nav no longer wraps out of the pill at 900–1199px); `main` has `+1.5rem` top offset under the fixed header.
 - **Secondary text contrast:** use `text-black/60` (not `/42`–`/50`) for hints and descriptions on white — WCAG AA (European Accessibility Act).
 
 

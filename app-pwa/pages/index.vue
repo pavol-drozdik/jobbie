@@ -1,15 +1,19 @@
 ﻿<template>
   <div>
+    <HomeHeroSection />
     <div
       v-if="promoCreditsBanner"
-      class="mx-auto mb-6 max-w-3xl rounded-2xl border border-marketing-green/30 bg-marketing-mint px-4 py-3 text-center text-sm font-semibold text-black"
-      role="status"
+      class="mx-auto max-w-3xl px-5 py-6"
     >
-      {{ promoCreditsBanner }}
+      <div
+        class="rounded-2xl border border-marketing-green/30 bg-marketing-mint px-4 py-3 text-center text-sm font-semibold text-black"
+        role="status"
+      >
+        {{ promoCreditsBanner }}
+      </div>
     </div>
-    <HomeHeroSection />
     <section class="border-b-2 border-jobbie-ink bg-jobbie-ink" aria-label="Prečo Jobbie">
-      <div class="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-x-6 gap-y-8 px-5 py-9 marketing:grid-cols-4 marketing:px-12 marketing:py-11">
+      <div class="mx-auto grid w-full max-w-[1400px] grid-cols-2 gap-x-6 gap-y-8 px-5 py-11 marketing:grid-cols-4 marketing:px-12 marketing:py-14">
         <div v-for="(item, i) in homeTrustItems" :key="item.value" class="flex flex-col gap-1">
           <span class="font-display text-[26px] font-extrabold marketing:text-[34px]" :class="i % 2 ? 'text-jobbie-pink' : 'text-jobbie-lime'">{{ item.value }}</span>
           <span class="font-dmSans text-[15px] font-medium text-[#D7E3DB]">{{ item.label }}</span>
@@ -17,18 +21,18 @@
       </div>
     </section>
 
-    <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
+    <section class="mt-28 flex w-full flex-col items-center marketing:mt-[180px]">
       <div class="box-border w-full max-w-[1400px] px-5">
         <div class="flex flex-col gap-3 marketing:flex-row marketing:items-end marketing:justify-between">
           <div>
             <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
               Aká práca ti <span class="text-marketing-green">sadne?</span>
             </h2>
-            <p class="m-0 mt-4 font-dmSans text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Od sťahovania cez eventy až po záhradu.</p>
+            <p class="m-0 mt-5 font-dmSans text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Od sťahovania cez eventy až po záhradu.</p>
           </div>
           <NuxtLink :to="ROUTES.find" class="font-dmSans text-[17px] font-bold text-jobbie-ink underline decoration-2 underline-offset-4">Všetky ponuky</NuxtLink>
         </div>
-        <div class="mt-10 grid w-full grid-cols-2 gap-4 min-[700px]:grid-cols-3 marketing:mt-14 lg:grid-cols-5 lg:gap-x-5 lg:gap-y-6">
+        <div class="mt-12 grid w-full grid-cols-2 gap-x-4 gap-y-5 min-[700px]:grid-cols-3 marketing:mt-16 lg:grid-cols-5 lg:gap-x-5 lg:gap-y-6">
           <NuxtLink
             v-for="cat in CATEGORIES"
             :key="cat"
@@ -48,14 +52,14 @@
       </div>
     </section>
 
-    <section ref="latestJobsSectionRef" class="mt-24 flex w-full flex-col items-center border-y-2 border-jobbie-ink bg-jobbie-pinkSoft py-20 marketing:mt-[150px] marketing:py-[120px]">
+    <section ref="latestJobsSectionRef" class="mt-28 flex w-full flex-col items-center border-y-2 border-jobbie-ink bg-jobbie-pinkSoft py-24 marketing:mt-[180px] marketing:py-[150px]">
       <div class="box-border w-full max-w-[1400px] px-5">
-        <div class="mb-10 flex w-full flex-col items-start gap-x-4 gap-y-5 md:flex-row md:items-end md:justify-between marketing:mb-14">
+        <div class="mb-12 flex w-full flex-col items-start gap-x-4 gap-y-5 md:flex-row md:items-end md:justify-between marketing:mb-16">
           <div>
             <h2 class="mb-0 mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
               Aktuálne<span class="text-marketing-green"> ponuky</span>
             </h2>
-            <p class="m-0 mt-4 text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Najnovšie ponuky pripravené priamo pre teba</p>
+            <p class="m-0 mt-5 text-[17px] font-medium leading-relaxed text-black/65 marketing:text-[22px]">Najnovšie ponuky pripravené priamo pre teba</p>
           </div>
           <NuxtLink :to="ROUTES.find" class="jb-btn jb-btn--ink text-[17px] marketing:text-xl">Zobraziť všetky ponuky</NuxtLink>
         </div>
@@ -70,7 +74,7 @@
             </div>
           </div>
           <div v-else-if="gridJobs.length === 0" class="px-2 py-6 text-[17px] font-medium text-black/65 marketing:text-[22px]">{{ S.noJobsYet }}</div>
-          <div v-else class="grid w-full max-w-[1400px] grid-cols-1 gap-5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-4 min-[1100px]:gap-x-[25px] min-[1100px]:gap-y-7">
+          <div v-else class="grid w-full max-w-[1400px] grid-cols-1 gap-5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-4 min-[1100px]:gap-x-[25px] min-[1100px]:gap-y-9">
             <NuxtLink
               v-for="job in gridJobs"
               :key="job.id"
@@ -140,8 +144,8 @@
       </div>
     </section>
 
-    <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1400px] flex-col gap-10 px-5 marketing:gap-14">
+    <section class="mt-28 flex w-full flex-col items-center marketing:mt-[180px]">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-12 px-5 marketing:gap-16">
         <div class="flex flex-col gap-5 marketing:flex-row marketing:items-end marketing:justify-between">
           <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">Ako Jobbie funguje?</h2>
           <div
@@ -178,14 +182,14 @@
       </div>
     </section>
 
-    <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1400px] flex-col gap-12 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
+    <section class="mt-28 flex w-full flex-col items-center marketing:mt-[180px]">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-14 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
         <div class="w-full marketing:w-1/2">
           <h2 class="mt-0 font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
             Tisíce ponúk. <br> <span class="text-marketing-green">Jeden web.</span>
           </h2>
           <p class="mb-0 mt-5 font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní pracovnej ponuky a začni zarábať čo najskôr</p>
-          <ul class="m-0 mt-8 flex list-none flex-col gap-4 p-0 marketing:mt-10 marketing:gap-5">
+          <ul class="m-0 mt-10 flex list-none flex-col gap-5 p-0 marketing:mt-12 marketing:gap-6">
             <li v-for="(point, i) in seekerPoints" :key="point" class="flex items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-jobbie-ink bg-jobbie-lime font-dmSans text-lg font-bold text-jobbie-ink">{{ i + 1 }}</span>
               <span class="font-dmSans text-[17px] font-medium text-black/80 marketing:text-xl">{{ point }}</span>
@@ -198,8 +202,8 @@
       </div>
     </section>
 
-    <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
-      <div class="box-border flex w-full max-w-[1400px] flex-col gap-12 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
+    <section class="mt-28 flex w-full flex-col items-center marketing:mt-[180px]">
+      <div class="box-border flex w-full max-w-[1400px] flex-col gap-14 px-5 marketing:flex-row marketing:items-center marketing:gap-16">
         <div class="order-2 w-full pb-6 marketing:order-none marketing:w-1/2">
           <HomeFeatureIllustration variant="employer" />
         </div>
@@ -208,7 +212,7 @@
             Tisíce uchádzačov. <br> <span class="text-marketing-green">Jeden inzerát.</span>
           </h2>
           <p class="mb-0 mt-5 font-dmSans text-lg font-medium leading-snug text-black/80 marketing:text-2xl">Ušetri si čas pri hľadaní uchádzača.</p>
-          <ul class="m-0 mt-8 flex list-none flex-col gap-4 p-0 marketing:mt-10 marketing:gap-5">
+          <ul class="m-0 mt-10 flex list-none flex-col gap-5 p-0 marketing:mt-12 marketing:gap-6">
             <li v-for="(point, i) in employerPoints" :key="point" class="flex items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-jobbie-ink bg-jobbie-pink font-dmSans text-lg font-bold text-jobbie-ink">{{ i + 1 }}</span>
               <span class="font-dmSans text-[17px] font-medium text-black/80 marketing:text-xl">{{ point }}</span>
@@ -218,8 +222,8 @@
       </div>
     </section>
 
-    <section class="mt-24 flex w-full justify-center px-4 marketing:mt-[150px]">
-      <div class="flex w-full max-w-[1360px] flex-col gap-10 rounded-[28px] bg-jobbie-ink px-7 py-8 sm:py-10 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#FF9ED2] marketing:flex-row marketing:items-center marketing:gap-12 marketing:px-16 marketing:py-20">
+    <section class="mt-28 flex w-full justify-center px-4 marketing:mt-[180px]">
+      <div class="flex w-full max-w-[1360px] flex-col gap-10 rounded-[28px] bg-jobbie-ink px-7 py-10 sm:py-12 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#FF9ED2] marketing:flex-row marketing:items-center marketing:gap-12 marketing:px-16 marketing:py-24">
         <div class="flex min-w-0 flex-1 flex-col gap-4">
           <span class="w-fit rounded-full bg-jobbie-pink px-3 py-1 font-dmSans text-sm font-bold text-jobbie-ink">Jobbie</span>
           <h2 class="m-0 font-dmSans text-[32px] font-extrabold leading-[1.05] text-white marketing:text-[52px]">
@@ -274,7 +278,7 @@ import { fetchPublicJobsHome } from '~/utils/fetch-public-jobs-home'
 import { normalizeSiteUrl } from '~/utils/seo-config'
 import { buildJobsAlternateFeeds } from '~/utils/seo-feed-links'
 import { buildFaqPageJsonLd } from '~/utils/seo-json-ld'
-definePageMeta({ layout: 'app' })
+definePageMeta({ layout: 'app', layoutMainFlushTop: true })
 
 const route = useRoute()
 const router = useRouter()
