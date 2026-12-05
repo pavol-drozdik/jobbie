@@ -19,7 +19,7 @@ export function mapAdminLoginError(
     case 'too_many_requests':
       return 'Príliš veľa pokusov. Počkajte chvíľu a skúste znova.'
     case 'missing_anon_key':
-      return 'Chýba konfigurácia Supabase v api/.env.'
+      return 'Chýba konfigurácia Supabase v .env.'
     case 'no_session':
       return 'Prihlásenie nevrátilo platnú reláciu. Skúste znova.'
     default:
@@ -27,7 +27,7 @@ export function mapAdminLoginError(
         return 'Prihlásenie zlyhalo. Skúste znova.'
       }
       if (msg.includes('invalid api key') || msg.includes('api key')) {
-        return 'Neplatný Supabase anon kľúč v api/.env (použite anon, nie service role).'
+        return 'Neplatný Supabase anon kľúč v .env (použite anon, nie service role).'
       }
       if (msg.includes('email') && msg.includes('confirm')) {
         return 'E-mail nie je overený. Skontrolujte schránku.'
@@ -36,12 +36,12 @@ export function mapAdminLoginError(
         return 'Účet je zablokovaný.'
       }
       if (msg.includes('fetch') || msg.includes('network')) {
-        return 'Nepodarilo sa spojiť so Supabase. Skontrolujte SUPABASE_URL v api/.env.'
+        return 'Nepodarilo sa spojiť so Supabase. Skontrolujte SUPABASE_URL v .env.'
       }
       if (import.meta.env.DEV && message?.trim()) {
         return `Prihlásenie zlyhalo (${code ?? 'auth'}): ${message.trim()}`
       }
-      return 'Prihlásenie zlyhalo. Skontrolujte e-mail, heslo a api/.env (SUPABASE_ANON_KEY).'
+      return 'Prihlásenie zlyhalo. Skontrolujte e-mail, heslo a .env (SUPABASE_ANON_KEY).'
   }
 }
 
@@ -53,8 +53,8 @@ export function parseAdminLoginApiError(
     return {
       code: 'api_unreachable',
       message: import.meta.env.DEV
-        ? 'Admin API nedostupné. Spustite npm run dev:api alebo npm run dev.'
-        : 'Lokálne Admin API na porte 3099 neodpovedá. Reštartujte aplikáciu. Ak ste preinštalovali build, vymažte prázdny súbor %APPDATA%\\JOBBIE Admin\\.env (môže prepísať tajomstvá z inštalátora).',
+        ? 'Admin API nedostupné. Spustite npm run dev v jobbie-admin.'
+        : 'Lokálne Admin API neodpovedá. Reštartujte aplikáciu. Ak ste preinštalovali build, vymažte prázdny súbor %APPDATA%\\JOBBIE Admin\\.env (môže prepísať tajomstvá z inštalátora).',
     }
   }
   try {

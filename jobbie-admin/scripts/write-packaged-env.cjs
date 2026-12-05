@@ -8,7 +8,7 @@ const path = require('node:path')
 
 const root = path.join(__dirname, '..')
 const outPath = path.join(root, 'build', 'api.env')
-const examplePath = path.join(root, 'api', '.env.example')
+const examplePath = path.join(root, '.env.example')
 
 const allowMissing = process.argv.includes('--from-example')
 

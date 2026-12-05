@@ -17,7 +17,7 @@
 | **app-pwa** | **Sentry** | Errors and stack traces (not gated by cookie banner) |
 | **jobbie-admin** | PostHog / GA4 / Clarity **Data APIs** | Operator KPI dashboards (`GET /api/admin/analytics/external`) |
 
-Browser tags use `NUXT_PUBLIC_*` env vars; admin export uses separate credentials (`GA4_PROPERTY_ID`, `CLARITY_API_TOKEN`, etc.) in `jobbie-admin/api/.env`.
+Browser tags use `NUXT_PUBLIC_*` env vars; admin export uses separate credentials (`GA4_PROPERTY_ID`, `CLARITY_API_TOKEN`, etc.) in the admin desktop `.env` (`jobbie-admin/.env`).
 
 Admin compares sources in **Web & marketing**; treat PostHog vs GA user counts as trends, not 1:1 totals.
 

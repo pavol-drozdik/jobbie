@@ -1,4 +1,16 @@
-﻿## 2026-12-05 — Backend bug sweep (billing, promos, auth, invoices)
+﻿## 2026-12-05 — Admin desktop 2.0: Tauri + Rust rewrite (replaces Electron + Nest)
+
+Why: the 1.x admin often failed to start — Electron spawned a separate NestJS process (native `ssh2` ABI mismatches, slow boot, port 3099 races, empty `%APPDATA%` `.env` overriding bundled secrets).
+
+- **New shell:** `jobbie-admin/src-tauri/` — Tauri 2 app with the admin API **in-process** (Rust, axum) on `127.0.0.1:3099` (falls back to the next free port up to 3109; the UI gets the real URL from `window.jobbieAdmin.apiBaseUrl`). Same Vue UI (`jobbie-admin/app/`) and the same 66 endpoints, paths and response shapes (`{ statusCode, message, error }` errors, Nest validation messages).
+- **Ported modules:** auth (HS256/JWKS JWT, `app_role`, `admin_role` scopes, recent login, super_admin), audit (HMAC chain byte-compatible with `audit-hash.ts`, verified against Node), moderation, users (billing, `grant_credits` RPC, GDPR ZIP export, account close fail-closed, suspend), promo campaigns/codes, overview, content, cookie-consent log, contract withdrawals, notifications broadcast, blog (ammonia sanitiser with the DOMPurify allowlist), storage uploads (magic-byte sniff), analytics (+ PostHog/GA4/GSC/Clarity, Google service-account JWT), infrastructure (pure-Rust `russh` SSH, bundled `host_metrics.sh`, history merge/downsample, backend scale/restart).
+- **Security fix:** several Nest controllers declared `@RequireAdminScopes` without `AdminScopeGuard` (overview, content, infra) or declared no scope at all (notifications, blog, storage, analytics), so analysts/moderators could reach them. All routes now enforce their scope (`notifications`, `blog`, `analytics`, `support`, `overview`).
+- **Config:** layered `resources/api.env` → user `.env` → exe-dir `.env` → `JOBBIE_ADMIN_ENV`; empty/placeholder values never override. Dev env moved to `jobbie-admin/.env` (legacy `api/.env` still read). Missing keys shown in the startup banner.
+- **Auto-update:** Rust updater against private GitHub Releases (same `ADMIN_GITHUB_UPDATE_TOKEN`, Slovak dialogs). Windows: NSIS passive install + relaunch; macOS: `.app` swap from `*-mac.app.tar.gz`. 1.x installs must install 2.0 manually once.
+- **Removed:** `jobbie-admin/electron/`, `jobbie-admin/api/` (Nest), electron-builder scripts. **CI:** `.github/workflows/jobbie-admin-release.yml` builds with `tauri build` (Windows NSIS, macOS universal `.app`/`.dmg`) and runs Rust tests.
+- **Docs:** `docs/admin-desktop.md`, `jobbie-admin/README.md`, `AGENTS.md`, `docs/SECURITY.md`, `docs/auth-security.md`, `docs/features.md`, `docs/observability-runbook.md`, `.cursor/rules/security-*.mdc`.
+
+## 2026-12-05 — Backend bug sweep (billing, promos, auth, invoices)
 
 **Migrations (apply on staging/prod):** `20261205120000_free_grant_period_unique.sql`, `20261205130000_promo_claim_ignore_cancelled.sql`, `20261205140000_billing_invoice_email_dispatch_status.sql`.
 

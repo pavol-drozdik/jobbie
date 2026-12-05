@@ -11,5 +11,5 @@ alwaysApply: false
 - `login-attempt` / `login-status`: rate-limited, CAPTCHA on failures when Turnstile configured.
 - Never return distinct errors for "unknown email" vs "wrong password".
 - `app_role`, `credits`, `extra_permission_scopes`, `account_status`: only service role or triggers may change.
-- Admin routes (desktop `jobbie-admin/api`): `AppRoleGuard` + `@RequireAppRoles('admin')`.
+- Admin routes (desktop `jobbie-admin/src-tauri`, Rust): `authorize(..., Access::admin(&[scopes]))` — `app_role=admin` + `admin_role` scope.
 - Sensitive routes: `@RequireRecentLogin()` (billing, account delete, admin moderation).

@@ -4,8 +4,9 @@
 |------|---------|
 | `icon.svg` | Source artwork (JOBBIE greens + shield + “JA”) |
 | `icon-1024.png` | Master raster (regenerate with script) |
-| `icon.ico` | Windows / electron-builder `win.icon` |
-| `icon.icns` | macOS / electron-builder `mac.icon` |
+| `icon.ico` | Windows (copied to `src-tauri/icons/`) |
+| `icon.icns` | macOS (copied to `src-tauri/icons/`) |
+| `api.env`, `github-update-token` | Written by CI (`npm run env:packaged`, `npm run update:token`); bundled as Tauri resources; git-ignored |
 
 Regenerate after editing the SVG:
 

@@ -20,7 +20,7 @@ Full documentation: **[`docs/README.md`](docs/README.md)**
 JOBBIE/
 ├── app-pwa/          # Nuxt 3 SPA + PWA (primary UI)
 ├── backend-ts/       # NestJS API (port 8000)
-├── jobbie-admin/     # Desktop admin panel (Electron, local only)
+├── jobbie-admin/     # Desktop admin panel (Tauri + Rust, local only)
 ├── supabase/         # SQL migrations
 ├── docs/             # Technical documentation
 ├── .cursor/rules/    # Cursor agent rules

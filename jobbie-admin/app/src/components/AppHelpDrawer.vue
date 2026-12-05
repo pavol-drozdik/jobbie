@@ -47,8 +47,8 @@ function toggle() {
         <span v-if="recentLoginMinutes != null"> Aktuálne: {{ recentLoginMinutes }} min.</span>
       </li>
       <li>
-        <strong class="text-slate-900">Env:</strong> <code>jobbie-admin/api/.env</code> (alebo
-        <code>%APPDATA%\jobbie-admin\.env</code> po inštalácii).
+        <strong class="text-slate-900">Env:</strong> <code>jobbie-admin/.env</code> pri vývoji (alebo
+        <code>%APPDATA%\JOBBIE Admin\.env</code> po inštalácii).
       </li>
       <li>
         <strong class="text-slate-900">403 export:</strong> skontrolujte recent login; audit vyžaduje

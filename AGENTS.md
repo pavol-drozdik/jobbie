@@ -24,7 +24,7 @@ Quick pointers for AI assistants and contributors.
 
 ## Admin (desktop)
 
-- Local operator panel: [`jobbie-admin/`](jobbie-admin/) — Electron + Vue + Nest on `127.0.0.1:3099` (not in public PWA/API)
+- Local operator panel: [`jobbie-admin/`](jobbie-admin/) — Tauri 2 (Rust admin API in-process) + Vue on `127.0.0.1:3099` (not in public PWA/API)
 - Docs: [docs/admin-desktop.md](docs/admin-desktop.md)
 
 ## Backend

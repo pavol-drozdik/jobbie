@@ -1,5 +1,5 @@
 /**
- * Writes build/github-update-token for electron-builder extraResources.
+ * Writes build/github-update-token, bundled by Tauri as resources/github-update-token.
  * CI: set ADMIN_GITHUB_UPDATE_TOKEN (read-only PAT for private GitHub Releases).
  * Local unsigned builds: creates an empty file so packaging succeeds; auto-update stays disabled.
  */

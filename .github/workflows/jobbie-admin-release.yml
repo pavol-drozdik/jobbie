@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.0)'
+        description: 'Release version (e.g. 2.0.0)'
         required: true
-        default: '1.0.0'
+        default: '2.0.0'
   push:
     tags:
       - 'admin-v*'
@@ -19,15 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - id: version
         shell: bash
         run: |
           if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            echo "tag=v${GITHUB_REF_NAME#admin-v}" >> "$GITHUB_OUTPUT"
+            v="${GITHUB_REF_NAME#admin-v}"
           else
-            echo "tag=v${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+            v="${{ inputs.version }}"
           fi
+          v="${v#v}"
+          echo "tag=v${v}" >> "$GITHUB_OUTPUT"
+          echo "version=${v}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: resolve-version
@@ -44,21 +48,12 @@ jobs:
     defaults:
       run:
         working-directory: jobbie-admin
+        shell: bash
+    env:
+      VERSION: ${{ needs.resolve-version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v4
-
-      # Windows Defender real-time scanning re-scans every file makensis/7z touch while
-      # compressing the bundled api/node_modules (native .node binaries, pagent.exe), which
-      # can stall the NSIS step for hours. Excluding the workspace lets the installer build.
-      - name: Disable Defender scanning on Windows runner
-        if: matrix.platform == 'win'
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          Set-MpPreference -DisableRealtimeMonitoring $true
-          Add-MpPreference -ExclusionPath "${{ github.workspace }}"
-          Add-MpPreference -ExclusionPath "$env:LOCALAPPDATA\electron-builder\Cache"
 
       - uses: actions/setup-node@v4
         with:
@@ -66,22 +61,28 @@ jobs:
           cache: npm
           cache-dependency-path: |
             jobbie-admin/package-lock.json
-            jobbie-admin/api/package-lock.json
             jobbie-admin/app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'mac' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: jobbie-admin/src-tauri -> target
 
       - name: Install dependencies
         run: |
           npm ci
-          npm ci --prefix api
           npm ci --prefix app
-
-      - name: Generate app icons
-        run: npm run icons:generate
 
       - name: Set release version
         run: node scripts/set-package-version.cjs
         env:
           RELEASE_VERSION: ${{ needs.resolve-version.outputs.tag }}
+
+      - name: Rust unit tests
+        run: npm test
 
       - name: Write packaged API env from secrets
         run: npm run env:packaged
@@ -117,49 +118,34 @@ jobs:
         env:
           ADMIN_GITHUB_UPDATE_TOKEN: ${{ secrets.ADMIN_GITHUB_UPDATE_TOKEN }}
 
-      - name: Test packaged env merge
-        run: npm run test:electron-env
-
-      - name: Build macOS DMG (ad-hoc signed universal, env bundled)
-        if: matrix.platform == 'mac'
-        run: npm run build:app:pack && npx electron-builder --mac --publish never
+      - name: Write Vite env
+        run: npm run vite:env
         env:
-          CI: true
           ADMIN_SUPABASE_URL: ${{ secrets.ADMIN_SUPABASE_URL }}
           ADMIN_SUPABASE_ANON_KEY: ${{ secrets.ADMIN_SUPABASE_ANON_KEY }}
-          ADMIN_VITE_ADMIN_API_URL: ${{ secrets.ADMIN_VITE_ADMIN_API_URL }}
           VITE_ADMIN_API_URL: http://127.0.0.1:3099
 
-      - name: Build Windows installer (unsigned, env bundled)
+      - name: Build Windows installer (NSIS, unsigned)
         if: matrix.platform == 'win'
-        run: npm run build:app:pack && node scripts/win-build.cjs --unsigned
-        env:
-          CI: true
-          ADMIN_SUPABASE_URL: ${{ secrets.ADMIN_SUPABASE_URL }}
-          ADMIN_SUPABASE_ANON_KEY: ${{ secrets.ADMIN_SUPABASE_ANON_KEY }}
-          ADMIN_VITE_ADMIN_API_URL: ${{ secrets.ADMIN_VITE_ADMIN_API_URL }}
-          VITE_ADMIN_API_URL: http://127.0.0.1:3099
+        run: |
+          npx tauri build --bundles nsis
+          mkdir -p release
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "release/JOBBIE-Admin-${VERSION}-Setup.exe"
 
-      - name: Upload macOS artifacts
+      - name: Build macOS app + DMG (universal, ad-hoc signed)
         if: matrix.platform == 'mac'
-        uses: actions/upload-artifact@v4
-        with:
-          name: jobbie-admin-mac
-          path: |
-            jobbie-admin/release/JOBBIE-Admin-*.dmg
-            jobbie-admin/release/JOBBIE-Admin-*.zip
-            jobbie-admin/release/latest-mac.yml
-          if-no-files-found: error
+        run: |
+          npx tauri build --target universal-apple-darwin --bundles app,dmg
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p release
+          cp "$bundle"/dmg/*.dmg "release/JOBBIE-Admin-${VERSION}.dmg"
+          tar -czf "release/JOBBIE-Admin-${VERSION}-mac.app.tar.gz" -C "$bundle/macos" "JOBBIE Admin.app"
 
-      - name: Upload Windows artifact
-        if: matrix.platform == 'win'
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jobbie-admin-win
-          path: |
-            jobbie-admin/release/JOBBIE-Admin-*-Setup.exe
-            jobbie-admin/release/latest.yml
-            jobbie-admin/release/*.blockmap
+          name: jobbie-admin-${{ matrix.platform }}
+          path: jobbie-admin/release/JOBBIE-Admin-*
           if-no-files-found: error
 
   release:
@@ -184,20 +170,20 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
-            Desktop admin builds with **pre-configured** API credentials (`resources/api.env`).
+            Desktop admin builds (Tauri + Rust) with **pre-configured** API credentials (`resources/api.env`).
 
             | Platform | File |
             |----------|------|
-            | macOS (Apple Silicon + Intel) | `JOBBIE-Admin-*.dmg` (universal binary, ad-hoc signed) |
+            | macOS (Apple Silicon + Intel) | `JOBBIE-Admin-*.dmg` (universal, ad-hoc signed) |
             | Windows | `JOBBIE-Admin-*-Setup.exe` |
 
-            **macOS (ad-hoc signed, not notarized):** open the `.dmg`, drag **JOBBIE Admin** to **Applications**, then **right-click the app → Open → Open** once. If macOS still says the app cannot be opened, run in Terminal: `xattr -cr "/Applications/JOBBIE Admin.app"` and try again.
+            **macOS (ad-hoc signed, not notarized):** open the `.dmg`, drag **JOBBIE Admin** to **Applications**, then **right-click the app → Open → Open** once. If macOS still refuses, run `xattr -cr "/Applications/JOBBIE Admin.app"`.
 
             **Windows (unsigned):** SmartScreen → More info → Run anyway.
 
             Sign in with a Supabase account that has `profiles.app_role = admin`.
 
-            **Auto-update:** installed apps check GitHub Releases on startup (~12s delay). macOS updates use the `.zip` artifact; Windows uses the NSIS installer. Requires `latest-mac.yml` / `latest.yml` on the release (CI uploads these).
+            **Auto-update:** installed apps check GitHub Releases ~12 s after start and ask before downloading. Windows installs the `-Setup.exe` (passive mode); macOS replaces the app from `-mac.app.tar.gz`.
 
             Rotate Supabase keys if an installer is shared beyond trusted operators. Rotate `ADMIN_GITHUB_UPDATE_TOKEN` if an installer leaks (read-only PAT embedded for private release downloads).
           files: release-artifacts/**

@@ -172,8 +172,8 @@ Public token routes for pause/unsubscribe: `public/job-alerts`.
 | Aspect | Location |
 |--------|----------|
 | **Purpose** | Platform admin analytics, user enforcement, audit |
-| **Desktop** | [`jobbie-admin/`](../jobbie-admin/) — Electron app (not in public PWA) |
-| **Backend** | Local admin API in `jobbie-admin/api/`; main API keeps `POST /api/reports` only |
+| **Desktop** | [`jobbie-admin/`](../jobbie-admin/) — Tauri desktop app (not in public PWA) |
+| **Backend** | Local admin API in `jobbie-admin/src-tauri/` (Rust, in-process); main API keeps `POST /api/reports` only |
 | **Security** | `AppRoleGuard`, `@RequireRecentLogin()` (Bearer JWT step-up on desktop API) |
 
 ## Dashboards (role-specific)

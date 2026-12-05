@@ -99,7 +99,7 @@ Middleware and guards are **UX only** — backend must enforce the same rules.
 | Mechanism | Where |
 |-----------|--------|
 | `profiles.role` | `company` vs individual — enforced in services/controllers |
-| `profiles.app_role` | `admin` — [`jobbie-admin/api`](../jobbie-admin/api) (`AppRoleGuard`) |
+| `profiles.app_role` | `admin` — [`jobbie-admin/src-tauri`](../jobbie-admin/src-tauri) (`auth.rs` `authorize`) |
 | `permission_scopes` | Derived from `app_role` + `extra_permission_scopes`; if `app_role` is still `user`, **`profiles.role = company` maps to employer scopes** for API checks (see `effectiveAppRoleForScopes` in [`scopes.ts`](../backend-ts/src/auth/scopes.ts)) |
 | `profiles.account_status` | `active` / `suspended` / `closed` — `AccountStatusGuard` |
 
@@ -114,7 +114,7 @@ Scope check API: `GET /api/auth/scope-check`.
 | Feature | Implementation |
 |---------|----------------|
 | User MFA | Supabase TOTP — [`pages/auth/mfa.vue`](../app-pwa/pages/auth/mfa.vue) |
-| Admin routes | Desktop admin API (`jobbie-admin/api`) — `AppRoleGuard` + Bearer JWT; `@RequireRecentLogin()` (JWT `auth_time` / `iat`, default 120 min) |
+| Admin routes | Desktop admin API (`jobbie-admin/src-tauri`, Rust) — Bearer JWT + `app_role=admin` + `admin_role` scope; recent login (JWT `auth_time` / `iat`, default 120 min) |
 | Sensitive mutations | `@RequireRecentLogin()` — `api_user_sessions.last_step_up_at` within **15 minutes** |
 
 Step-up endpoint: `POST /api/auth/session/step-up`. Fresh login (`POST /api/auth/session`) sets `last_step_up_at` for all users; step-up with `aal1` is allowed only when the account has no verified TOTP factor.

@@ -113,7 +113,7 @@ watch(
   <section class="admin-section-card">
     <h2 class="admin-section-title">Web &amp; marketing</h2>
     <p class="ops-note">
-      Externé zdroje (voliteľné) — credentials v <code>jobbie-admin/api/.env</code>. Platformové KPI
+      Externé zdroje (voliteľné) — credentials v <code>.env</code>. Platformové KPI
       sú v sekcii vyššie.
     </p>
 

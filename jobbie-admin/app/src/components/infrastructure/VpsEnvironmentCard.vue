@@ -237,11 +237,11 @@ function barWidthStyle(percent: number): { width: string } {
       v-else-if="!env.configured.metrics"
       class="m-0 mt-4 text-sm text-slate-500"
     >
-      Metriky vypnuté — nastavte <code>VPS_{{ env.id === 'staging' ? 'STAGING' : 'PRODUCTION' }}_METRICS_*</code> v <code>api/.env</code>.
+      Metriky vypnuté — nastavte <code>VPS_{{ env.id === 'staging' ? 'STAGING' : 'PRODUCTION' }}_METRICS_*</code> v <code>.env</code>.
     </p>
 
     <p v-if="!env.configured.ssh && !env.configured.health" class="m-0 mt-4 text-sm text-slate-500">
-      Toto prostredie nie je nakonfigurované. Pridajte premenné <code>VPS_{{ env.id === 'staging' ? 'STAGING' : 'PRODUCTION' }}_*</code> do <code>api/.env</code>.
+      Toto prostredie nie je nakonfigurované. Pridajte premenné <code>VPS_{{ env.id === 'staging' ? 'STAGING' : 'PRODUCTION' }}_*</code> do <code>.env</code>.
     </p>
   </article>
 </template>

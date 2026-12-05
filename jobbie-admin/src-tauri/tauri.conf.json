@@ -7,7 +7,7 @@
     "frontendDist": "../app/dist",
     "devUrl": "http://127.0.0.1:5199",
     "beforeDevCommand": "npm run dev --prefix app",
-    "beforeBuildCommand": "npm run build --prefix app"
+    "beforeBuildCommand": "node scripts/prepare-bundle.cjs && npm run build --prefix app"
   },
   "app": {
     "withGlobalTauri": true,
@@ -18,11 +18,22 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "dmg", "app"],
-    "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
+    "targets": [
+      "nsis",
+      "dmg",
+      "app"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "category": "Business",
     "shortDescription": "JOBBIE Admin",
-    "resources": {},
+    "resources": {
+      "../build/api.env": "api.env",
+      "../build/github-update-token": "github-update-token"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",

@@ -47,10 +47,8 @@ const missingEnvHint = computed(() => {
         <p class="m-0 font-semibold">Admin API nedostupné.</p>
         <p class="m-0">{{ apiMessage }}</p>
         <p v-if="isDev" class="m-0 text-xs opacity-90">
-          Spustite API: <code>cd jobbie-admin</code> → <code>npm run dev:api</code>
-          (alebo celý stack <code>npm run dev</code>). Skontrolujte
-          <code>api/.env</code> a <code>app/.env</code>
-          (<code>VITE_ADMIN_API_URL=http://127.0.0.1:3099</code>).
+          Spustite desktop aplikáciu: <code>cd jobbie-admin</code> → <code>npm run dev</code>
+          (API beží v Rust jadre aplikácie). Skontrolujte <code>jobbie-admin/.env</code>.
         </p>
         <template v-else>
           <p class="m-0 text-xs opacity-90">

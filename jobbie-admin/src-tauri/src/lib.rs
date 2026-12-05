@@ -83,9 +83,11 @@ fn resolve_config(app: &tauri::AppHandle) -> Config {
         let layers = config::packaged_layers(&resource_dir, &user_data, &exe_dir);
         Config::load(layers, Some(user_data.join(".env")), true)
     } else {
-        // Dev: jobbie-admin/api/.env (CARGO_MANIFEST_DIR = jobbie-admin/src-tauri).
-        let dev_env = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("api").join(".env");
-        let mut layers = vec![dev_env.clone()];
+        // Dev: jobbie-admin/.env (CARGO_MANIFEST_DIR = jobbie-admin/src-tauri); the legacy
+        // jobbie-admin/api/.env from the Nest era is still read first if it exists.
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let dev_env = root.join(".env");
+        let mut layers = vec![root.join("api").join(".env"), dev_env.clone()];
         if let Ok(p) = std::env::var("JOBBIE_ADMIN_ENV") {
             layers.push(PathBuf::from(p));
         }
