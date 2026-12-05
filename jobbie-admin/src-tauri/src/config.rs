@@ -153,6 +153,15 @@ impl Config {
         parse_recent_login_minutes(self.get("ADMIN_RECENT_LOGIN_MINUTES").as_deref())
     }
 
+    /// Public PWA base URL for deep links (no trailing slash).
+    pub fn pwa_public_url(&self) -> String {
+        self.get("PWA_PUBLIC_URL")
+            .or_else(|| self.get("JOBBIE_PUBLIC_URL"))
+            .unwrap_or_else(|| "https://jobbie.sk".into())
+            .trim_end_matches('/')
+            .to_string()
+    }
+
     pub fn port(&self) -> u16 {
         self.get("ADMIN_API_PORT")
             .or_else(|| self.get("PORT"))

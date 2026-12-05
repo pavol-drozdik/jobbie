@@ -231,3 +231,52 @@ mod tests {
         assert!(parse_iso("nope").is_none());
     }
 }
+
+/// JS `String(v)` for JSON values (null → "null").
+pub fn js_string(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Null => "null".into(),
+        Value::Number(n) => crate::audit::canonical_json(&Value::Number(n.clone())),
+        other => other.to_string(),
+    }
+}
+
+/// `row.k != null ? String(row.k) : null`.
+pub fn str_or_null(row: &Value, key: &str) -> Value {
+    match row.get(key) {
+        None | Some(Value::Null) => Value::Null,
+        Some(v) => Value::String(js_string(v)),
+    }
+}
+
+/// `String(row.k ?? '')`.
+pub fn str_or_empty(row: &Value, key: &str) -> String {
+    match row.get(key) {
+        None | Some(Value::Null) => String::new(),
+        Some(v) => js_string(v),
+    }
+}
+
+/// JS `Number(raw) || default`, clamped and floored.
+pub fn clamp_num(raw: Option<&String>, default: i64, min: i64, max: i64) -> i64 {
+    let n = raw
+        .and_then(|s| {
+            let t = s.trim();
+            if t.is_empty() {
+                Some(0.0)
+            } else {
+                t.parse::<f64>().ok()
+            }
+        })
+        .filter(|f| f.is_finite() && *f != 0.0)
+        .unwrap_or(default as f64);
+    (n.floor() as i64).clamp(min, max)
+}
+
+pub type Q = std::collections::HashMap<String, String>;
+
+/// Trimmed non-empty query param.
+pub fn qp(q: &Q, key: &str) -> Option<String> {
+    q.get(key).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
