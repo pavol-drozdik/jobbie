@@ -1,7 +1,7 @@
 <template>
-  <div ref="firmyShellRef" class="mx-auto w-full max-w-[1400px] box-border px-5 pb-10 font-dmSans text-black/80">
+  <div ref="firmyShellRef" class="mx-auto w-full max-w-[1280px] box-border px-5 sm:px-8 marketing:px-12 pb-10 font-dmSans text-black/80">
     <section :class="catalogFilterHeroClass">
-      <h1 class="m-0 mb-5 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-6 marketing:text-[34px]">
+      <h1 class="m-0 mb-6 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-8 marketing:text-[34px]">
         {{ S.firmyTitle }}
       </h1>
       <ListMobileFiltersDropdown
@@ -53,7 +53,7 @@
             <AppIcon name="search" :size="18" class="text-white" />
           </button>
         </form>
-        <div class="mt-5">
+        <div class="mt-7">
           <FirmFiltersDropdownGrid />
         </div>
       </div>
@@ -67,7 +67,7 @@
       </button>
     </section>
     <section class="w-full">
-      <div class="grid w-full max-w-[1400px] grid-cols-1 gap-[25px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid w-full max-w-[1280px] grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-7 lg:grid-cols-3 xl:grid-cols-4">
         <template v-if="loading">
           <div
             v-for="n in 8"

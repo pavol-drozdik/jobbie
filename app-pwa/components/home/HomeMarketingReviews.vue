@@ -1,6 +1,6 @@
 <template>
   <section class="mt-[72px] flex w-full flex-col items-center marketing:mt-[120px] marketingXl:mt-[140px]">
-    <div class="box-border w-full max-w-[1400px] px-5">
+    <div class="box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
       <h2 class="mt-0 text-center font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:mb-5 marketingXl:text-[60px] marketingXl:leading-[60px]">
         Čo hovoria naši <br><span class="text-marketing-green">používatelia</span>
       </h2>

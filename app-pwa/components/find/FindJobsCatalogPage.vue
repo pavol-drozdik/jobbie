@@ -1,7 +1,7 @@
 <template>
-  <div ref="findShellRef" class="mx-auto w-full max-w-[1400px] box-border px-5 pb-10 font-dmSans text-black/80">
+  <div ref="findShellRef" class="mx-auto w-full max-w-[1280px] box-border px-5 sm:px-8 marketing:px-12 pb-10 font-dmSans text-black/80">
     <section :class="catalogFilterHeroClass">
-      <h1 class="m-0 mb-5 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-6 marketing:text-[34px]">
+      <h1 class="m-0 mb-6 font-dmSans text-[28px] font-extrabold leading-tight text-white marketing:mb-8 marketing:text-[34px]">
         {{ pageTitle }}
       </h1>
       <datalist id="job-suggest-list">
@@ -38,7 +38,7 @@
         </div>
       </ListMobileFiltersDropdown>
       <div class="hidden marketing:block">
-        <div class="grid min-w-0 w-full grid-cols-3 gap-5">
+        <div class="grid min-w-0 w-full grid-cols-3 gap-6">
           <div class="col-span-2 min-w-0">
             <form class="list-search-shell" @submit.prevent="() => fetchJobs(true)">
               <input
@@ -60,7 +60,7 @@
           </div>
           <FindFiltersQuickBar class="min-w-0" />
         </div>
-        <div class="mt-5">
+        <div class="mt-7">
           <FindFiltersDropdownGrid />
         </div>
       </div>
@@ -74,7 +74,7 @@
       </button>
     </section>
     <section class="job-posts w-full">
-      <div class="grid w-full max-w-[1400px] grid-cols-1 gap-[25px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div class="grid w-full max-w-[1280px] grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-7 lg:grid-cols-3 xl:grid-cols-4">
         <template v-if="loading">
           <div v-for="n in 8" :key="`sk-${n}`" class="animate-pulse overflow-hidden rounded-[15px] bg-marketing-surface shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]">
             <div class="aspect-[4/3] bg-black/10" />
@@ -174,7 +174,7 @@
         </NuxtLink>
         </template>
       </div>
-      <div ref="sentinelRef" class="mx-auto h-6 w-full max-w-[1400px]" aria-hidden="true" />
+      <div ref="sentinelRef" class="mx-auto h-6 w-full max-w-[1280px]" aria-hidden="true" />
       <p v-if="loadingMore" class="py-6 text-center font-dmSans text-sm text-black/45">
         Načítavam ďalšie ponuky…
       </p>

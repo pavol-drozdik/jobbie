@@ -1,6 +1,6 @@
 <template>
 
-  <div v-if="authLoading" class="mx-auto max-w-[1400px] px-5 py-16 text-center text-sm text-black/45">
+  <div v-if="authLoading" class="mx-auto max-w-[1280px] px-5 sm:px-8 marketing:px-12 py-16 text-center text-sm text-black/45">
 
     Načítavam…
 

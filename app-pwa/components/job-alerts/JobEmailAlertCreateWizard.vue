@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto box-border w-full max-w-[1400px] pb-6 pt-3 font-dmSans text-black">
+  <div class="mx-auto box-border w-full max-w-[1280px] pb-6 pt-3 font-dmSans text-black">
     <div class="px-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <AppBackLink to="/ponuky-na-email" :label="S.jobEmailAlertsBackToHub" />

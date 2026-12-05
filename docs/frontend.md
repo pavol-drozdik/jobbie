@@ -36,6 +36,16 @@ Avatar fallback colors (no generic violet): [`utils/avatar-palette.ts`](../app-p
 
 Tailwind extends `rounded-card`, `shadow-card`, `shadow-dropdown`, `shadow-hero`. Cursor utilities: `.is-clickable` / `.is-disabled-cursor` in `main.css` (avoids `cursor-pointer` in HTML for static scanners).
 
+### Spacing & content column (EU whitespace pass)
+
+Keep new pages on the same rhythm so the site reads calm and uncluttered for EU audiences:
+
+- **Content column:** `mx-auto w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12` (20 → 32 → 48px gutters). `.app-shell` (detail pages) is also capped at 1280px; inner wrappers supply the same gutters. Full-bleed colour bands (hero, pink "Aktuálne ponuky", ink trust strip) stay edge-to-edge, only their inner content sits on the column.
+- **Reading widths:** settings `max-w-[900px]`, dashboard/settings hub `max-w-[1100px]`, FAQ list `max-w-[920px]`; cap long paragraphs with `max-w-[60ch]`–`[68ch]`.
+- **Section rhythm (home/marketing):** `mt-24 marketing:mt-[150px]` between sections; heading → subtitle `mt-4`/`mt-5`; header block → content `mt-10 marketing:mt-14`; card grids `gap-6`–`gap-7`.
+- **Header:** desktop nav shows from `marketingXl` (1200px); below that the hamburger drawer is used (the 17px nav no longer wraps out of the pill at 900–1199px). Pill capped at `max-w-[1376px]`; `main` has `+1rem` top offset under the fixed header.
+- **Secondary text contrast:** use `text-black/60` (not `/42`–`/50`) for hints and descriptions on white — WCAG AA (European Accessibility Act).
+
 
 | Area | Role |
 |------|------|
@@ -146,7 +156,7 @@ New screens: prefer `form-field-ui.ts` or `useSettingsFormStyles()` over inline 
 
 **Checkout (`/platba`):** auth-style split layout (`AuthMarketingSplitShell`, `rounded-[24px]` clipped card like login). Query: `type=credits&pack=<slug>` or `type=subscription&plan_id=<uuid>`. `StripePaymentForm` (`locale: sk`, `collectBusinessBilling`, deferred amount): billing fields use canonical `form-field-ui` classes; required legal checkboxes (obchodné podmienky, immediate digital service, withdrawal notice with link to `/poucenie-odstupenie-od-zmluvy`); Stripe **Payment Element** + **Tax ID Element** on one screen with a single **Zaplatiť** (card, Google Pay, Apple Pay when enabled). Settings invoice pay and default payment method use the same Stripe appearance helper. Entry from `/cennik`, `/app/buy-credits`, profile buy-credits tab, and plan grids; optional `return` query (default `/cennik`). After payment (inline or 3DS return), users land on **`/platba/vysledok`** — same split shell as login/confirm-email — with success or failure state; Stripe `return_url` points there; `useCheckoutResult` confirms via API and strips Stripe secrets from the URL.
 
-**Pricing (`/cennik`):** public page (`pages/cennik.vue`), `max-w-[1400px]`, green gradient hero with tab toggle (kredity | plány | doplnkové služby) and logged-in credit balance card; **Kredity** tab: `PricingCreditsUsageSection` (4 payable wizard actions + plan-tier costs from `GET /api/billing/config` → `planTierCreditCosts`, user plan from `GET /api/billing/account`) then `PricingCreditPacksGrid` white list panel; plans as one four-column white panel + `PricingCvCompareTable` (monthly credits, active offers, CV limits, and plan-tier publish/top costs); **Doplnkové služby** tab only (`PricingAddonServicesGrid` + split `PricingContactSection` → `POST /api/pricing-inquiries`). Job post wizard uses the same tier matrix for publish cost. Deep links: `?tab=credits` | `?tab=plans` | `?tab=addons`.
+**Pricing (`/cennik`):** public page (`pages/cennik.vue`), `max-w-[1280px]` content column, green gradient hero with tab toggle (kredity | plány | doplnkové služby) and logged-in credit balance card; **Kredity** tab: `PricingCreditsUsageSection` (4 payable wizard actions + plan-tier costs from `GET /api/billing/config` → `planTierCreditCosts`, user plan from `GET /api/billing/account`) then `PricingCreditPacksGrid` white list panel; plans as one four-column white panel + `PricingCvCompareTable` (monthly credits, active offers, CV limits, and plan-tier publish/top costs); **Doplnkové služby** tab only (`PricingAddonServicesGrid` + split `PricingContactSection` → `POST /api/pricing-inquiries`). Job post wizard uses the same tier matrix for publish cost. Deep links: `?tab=credits` | `?tab=plans` | `?tab=addons`.
 
 **Withdrawal rights notice (`/poucenie-odstupenie-od-zmluvy`):** marketing legal page (`MarketingContentPage`, `withdrawal-rights-notice-content.ts`); linked from checkout consent checkbox.
 

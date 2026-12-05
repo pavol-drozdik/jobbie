@@ -2,7 +2,7 @@
   <div class="cv-form box-border w-full bg-marketing-mint px-5 pt-[24px] font-dmSans text-black">
     <div
       ref="shellRef"
-      class="mx-auto grid w-full max-w-[1400px] grid-cols-1 items-start gap-[22px] min-[821px]:grid-cols-[280px_minmax(0,1fr)]"
+      class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-6 marketing:gap-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)]"
     >
       <aside
         id="job-post-sidebar"
@@ -32,7 +32,7 @@
             >{{ idx + 1 }}</span>
             <span class="min-w-0">
               <strong class="block text-[17px] font-extrabold leading-tight">{{ s.title }}</strong>
-              <span class="mt-0.5 block text-[13px] font-medium text-black/[0.42]">{{ s.sub }}</span>
+              <span class="mt-0.5 block text-[13px] font-medium text-black/60">{{ s.sub }}</span>
             </span>
           </button>
         </div>
@@ -46,12 +46,12 @@
             />
           </div>
         </div>
-        <div class="overflow-visible p-[34px] max-[820px]:px-[18px] max-[820px]:py-6">
-          <h1 v-if="pageTitle" class="m-0 mb-6 text-[28px] font-extrabold leading-tight text-black max-sm:text-[24px]">
+        <div class="overflow-visible p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
+          <h1 v-if="pageTitle" class="m-0 mb-8 text-[28px] font-extrabold leading-tight text-black max-sm:text-[24px]">
             {{ pageTitle }}
           </h1>
           <slot />
-          <div v-if="$slots.footer" class="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-5">
+          <div v-if="$slots.footer" class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-6">
             <slot name="footer" />
           </div>
         </div>

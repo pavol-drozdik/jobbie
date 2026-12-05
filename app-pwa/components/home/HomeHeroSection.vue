@@ -1,17 +1,17 @@
 <template>
   <section
-    class="relative w-full overflow-hidden border-y-2 border-[#10231A] bg-[#C8F03C] marketing:mt-[30px]"
+    class="relative w-full overflow-hidden border-y-2 border-[#10231A] bg-[#C8F03C] marketing:mt-6"
     aria-label="Úvod"
   >
     <div
-      class="mx-auto w-full max-w-[1440px] px-5 pt-8 pb-10 marketing:px-12 marketing:py-14 marketingXl:px-16"
+      class="mx-auto w-full max-w-[1280px] px-5 pb-14 pt-10 sm:px-8 marketing:px-12 marketing:py-20 marketingXl:py-24"
     >
       <div
-        class="grid grid-cols-1 items-center gap-10 marketing:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] marketing:gap-8 marketingXl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] marketingXl:gap-12"
+        class="grid grid-cols-1 items-center gap-10 marketing:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] marketing:gap-8 marketingXl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] marketingXl:gap-16"
       >
         <div class="min-w-0">
           <h1
-            class="mb-5 mt-0 max-w-[720px] font-dmSans text-[34px] min-[380px]:text-[42px] min-[520px]:text-[46px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1a1a1a] marketing:mb-6 marketing:text-[68px] marketing:leading-[1.05] marketingXl:text-[72px] marketingXl:tracking-[-0.04em]"
+            class="mb-5 mt-0 max-w-[720px] font-dmSans text-[34px] min-[380px]:text-[42px] min-[520px]:text-[46px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#1a1a1a] marketing:mb-8 marketing:text-[68px] marketing:leading-[1.05] marketingXl:text-[72px] marketingXl:tracking-[-0.04em]"
           >
             Nájdi brigádu<br>
             za pár
@@ -40,7 +40,7 @@
             Spojíme ťa s firmami aj ľuďmi, ktorí potrebujú pomôcť — rýchlo, jednoducho a zadarmo.
           </p>
           <form
-            class="mt-7 flex w-full max-w-[640px] flex-row items-stretch overflow-hidden rounded-[18px] bg-white p-1 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#10231A] marketing:mt-8 marketing:p-1.5"
+            class="mt-8 flex w-full max-w-[640px] flex-row items-stretch overflow-hidden rounded-[18px] bg-white p-1 shadow-[0_0_0_2px_#10231A,6px_6px_0_2px_#10231A] marketing:mt-10 marketing:p-1.5"
             @submit.prevent="onSearchSubmit"
           >
             <div class="flex min-h-[48px] min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 marketing:min-h-[52px] marketing:gap-2.5 marketing:px-5 marketing:py-2">
@@ -76,7 +76,7 @@
           </form>
           <div
             v-if="heroSearchBarChips.length > 0"
-            class="mt-4 w-full max-w-[640px] min-w-0 marketing:mt-5"
+            class="mt-5 w-full max-w-[640px] min-w-0 marketing:mt-6"
             role="region"
             :aria-label="showRecentChips ? 'Nedávne filtre' : 'Kategórie'"
           >
@@ -108,7 +108,7 @@
               </NuxtLink>
             </div>
           </div>
-          <div class="mt-5 grid w-full max-w-[640px] grid-cols-1 gap-3 min-[520px]:grid-cols-2 marketing:mt-6">
+          <div class="mt-8 grid w-full max-w-[640px] grid-cols-1 gap-4 min-[520px]:grid-cols-2 marketing:mt-10">
             <NuxtLink
               :to="ROUTES.find"
               class="flex items-center gap-3 rounded-2xl bg-[#10231A] p-4 no-underline shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#FF9ED2] transition-opacity hover:opacity-95 marketing:p-5"

@@ -8,7 +8,7 @@
     />
     <div
       ref="shellRef"
-      class="mx-auto grid w-full max-w-[1400px] grid-cols-1 items-start gap-[22px] min-[821px]:grid-cols-[280px_minmax(0,1fr)] min-[1201px]:grid-cols-[280px_minmax(0,1fr)]"
+      class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-6 marketing:gap-8 min-[821px]:grid-cols-[280px_minmax(0,1fr)] min-[1201px]:grid-cols-[280px_minmax(0,1fr)]"
     >
       <aside
         id="cv-sidebar"
@@ -34,7 +34,7 @@
             >{{ s.step }}</span>
             <span class="min-w-0">
               <strong class="block text-[17px] font-extrabold leading-tight">{{ s.title }}</strong>
-              <span class="mt-0.5 block text-[13px] font-medium text-black/[0.42]">{{ s.sub }}</span>
+              <span class="mt-0.5 block text-[13px] font-medium text-black/60">{{ s.sub }}</span>
             </span>
           </button>
         </div>
@@ -65,7 +65,7 @@
           />
         </div>
         <!-- Step 1 -->
-        <div v-show="parentStep === 0" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-6">
+        <div v-show="parentStep === 0" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">
@@ -143,7 +143,7 @@
               </p>
             </article>
           </div>
-          <div class="mt-7 flex flex-wrap justify-between gap-3.5 border-t border-black/[0.06] pt-5">
+          <div class="mt-10 flex flex-wrap justify-between gap-3.5 border-t border-black/[0.06] pt-6">
             <button
               type="button"
               disabled
@@ -161,7 +161,7 @@
           </div>
         </div>
         <!-- Step 2 -->
-        <div v-show="parentStep === 1" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-6">
+        <div v-show="parentStep === 1" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">
@@ -266,7 +266,7 @@
                   />
                 </div>
                 <div class="flex flex-col gap-2">
-                  <label class="font-dmSans text-lg font-semibold text-black">Dátum narodenia <small class="font-medium text-black/[0.42]">(voliteľné)</small></label>
+                  <label class="font-dmSans text-lg font-semibold text-black">Dátum narodenia <small class="font-medium text-black/60">(voliteľné)</small></label>
                   <input
                     class="addjob-input cv-field"
                     :value="header.birth_date ?? ''"
@@ -333,7 +333,7 @@
                 </div>
                 <div class="col-span-full flex flex-col gap-2">
                   <label class="font-dmSans text-lg font-semibold text-black">Adresa</label>
-                  <small class="text-[13px] font-medium text-black/[0.42]">Uveďte vašu aktuálnu adresu.</small>
+                  <small class="text-[13px] font-medium text-black/60">Uveďte vašu aktuálnu adresu.</small>
                 </div>
                 <div class="flex flex-col gap-2">
                   <label class="font-dmSans text-lg font-semibold text-black">{{ S.cvAddressCity }}</label>
@@ -515,7 +515,7 @@
                       placeholder="Krátko a výstižne popíšte vašu náplň práce"
                       @update:model-value="onExpDescriptionHtml(row.id, $event)"
                     />
-                    <div class="flex justify-end text-sm font-bold text-black/[0.42]">
+                    <div class="flex justify-end text-sm font-bold text-black/60">
                       {{ richTextPlainLength(expDraft[row.id]!.description) }}/{{ CV_RICH_LIMIT_SECTION }}
                     </div>
                   </div>
@@ -652,7 +652,7 @@
                       placeholder="Krátko a výstižne popíšte vaše štúdium"
                       @update:model-value="onEduDescriptionHtml(row.id, $event)"
                     />
-                    <div class="flex justify-end text-sm font-bold text-black/[0.42]">
+                    <div class="flex justify-end text-sm font-bold text-black/60">
                       {{ richTextPlainLength(eduDraft[row.id]!.description) }}/{{ CV_RICH_LIMIT_SECTION }}
                     </div>
                   </div>
@@ -765,7 +765,7 @@
               </div>
               <div class="flex flex-col gap-2">
                 <label class="font-dmSans text-lg font-semibold text-black">Vodičský preukaz</label>
-                <small class="text-[13px] font-medium text-black/[0.42]">Aké vlastníte vodičské oprávnenia?</small>
+                <small class="text-[13px] font-medium text-black/60">Aké vlastníte vodičské oprávnenia?</small>
                 <div class="mt-2.5 grid grid-cols-4 gap-2.5 sm:grid-cols-8 min-[821px]:grid-cols-8">
                   <button
                     v-for="lic in licenseButtons"
@@ -785,7 +785,7 @@
               </div>
               <div class="mt-5 flex flex-col gap-2">
                 <label class="font-dmSans text-lg font-semibold text-black">Záujmy alebo koníčky</label>
-                <small class="text-[13px] font-medium text-black/[0.42]">Ako si radi vypĺňate voľný čas?</small>
+                <small class="text-[13px] font-medium text-black/60">Ako si radi vypĺňate voľný čas?</small>
                 <AppRichTextEditorLazy
                   class="mt-2"
                   :model-value="header.hobbies ?? ''"
@@ -793,13 +793,13 @@
                   placeholder="Vo voľnom čase rada bicyklujem, čítam literatúru faktu a rozširujem si vedomosti v oblasti somelierstva."
                   @update:model-value="onHobbiesRichHtml"
                 />
-                <div class="flex justify-end text-sm font-bold text-black/[0.42]">
+                <div class="flex justify-end text-sm font-bold text-black/60">
                   {{ hobbiesCount }}/{{ CV_RICH_LIMIT_HOBBIES }}
                 </div>
               </div>
               <div class="mt-5 flex flex-col gap-2">
                 <label class="font-dmSans text-lg font-semibold text-black">Osobné zhrnutie</label>
-                <small class="text-[13px] font-medium text-black/[0.42]">Napíšte o sebe krátke zhrnutie v 2 - 3 vetách.</small>
+                <small class="text-[13px] font-medium text-black/60">Napíšte o sebe krátke zhrnutie v 2 - 3 vetách.</small>
                 <AppRichTextEditorLazy
                   class="mt-2"
                   :model-value="header.about_me ?? ''"
@@ -807,26 +807,26 @@
                   placeholder="Už viac ako 20 rokov pôsobím ako vodič v kamiónovej doprave, doposiaľ bez dopravnej nehody alebo priestupku."
                   @update:model-value="onAboutRichHtml"
                 />
-                <div class="flex justify-end text-sm font-bold text-black/[0.42]">
+                <div class="flex justify-end text-sm font-bold text-black/60">
                   {{ aboutCount }}/{{ CV_RICH_LIMIT_ABOUT }}
                 </div>
               </div>
               <div class="mt-5 flex flex-col gap-2">
                 <label class="font-dmSans text-lg font-semibold text-black">Doplňujúce informácie</label>
-                <small class="text-[13px] font-medium text-black/[0.42]">Chcete ešte niečo doplniť? Napíšte to sem.</small>
+                <small class="text-[13px] font-medium text-black/60">Chcete ešte niečo doplniť? Napíšte to sem.</small>
                 <AppRichTextEditorLazy
                   class="mt-2"
                   :model-value="header.additional_skills_info ?? ''"
                   :min-height-px="180"
                   @update:model-value="onExtraRichHtml"
                 />
-                <div class="flex justify-end text-sm font-bold text-black/[0.42]">
+                <div class="flex justify-end text-sm font-bold text-black/60">
                   {{ extraCount }}/{{ CV_RICH_LIMIT_EXTRA }}
                 </div>
               </div>
             </div>
           </div>
-          <div class="mt-7 flex flex-wrap justify-between gap-3.5 border-t border-black/[0.06] pt-5">
+          <div class="mt-10 flex flex-wrap justify-between gap-3.5 border-t border-black/[0.06] pt-6">
             <button type="button" class="inline-flex h-12 items-center gap-2 rounded-full border-0 bg-marketing-soft px-5 text-[17px] font-extrabold text-black/[0.62] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]" @click="emitGoStep(0)">
               <i class="fa-solid fa-arrow-left" /> Späť
             </button>
@@ -836,7 +836,7 @@
           </div>
         </div>
         <!-- Step 3 -->
-        <div v-show="parentStep === 2" class="block p-[34px] max-[820px]:px-[18px] max-[820px]:py-6">
+        <div v-show="parentStep === 2" class="block p-[34px] max-[820px]:px-5 max-[820px]:py-7 marketingXl:px-12 marketingXl:py-11">
           <div class="mb-[26px] flex flex-wrap items-start justify-between gap-[18px]">
             <div>
               <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-marketing-panel px-3.5 py-2 text-[15px] font-extrabold text-marketing-green">
@@ -1003,7 +1003,7 @@
               @update:model-value="patch({ visible_to_employers: $event })"
             />
           </div>
-          <div class="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-5">
+          <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-6">
             <button type="button" class="inline-flex h-12 items-center gap-2 rounded-full border-0 bg-marketing-soft px-5 text-[17px] font-extrabold text-black/[0.62] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]" @click="emitGoStep(1)">
               <i class="fa-solid fa-arrow-left" /> Späť
             </button>

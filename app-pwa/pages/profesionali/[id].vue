@@ -1,7 +1,7 @@
 <template>
   <div class="app-shell">
     <div class="frame-surface min-w-0">
-      <div class="mx-auto box-border w-full min-w-0 max-w-full overflow-visible px-3.5 pb-16 pt-[30px] marketing:pb-20 sm:px-5">
+      <div class="mx-auto box-border w-full min-w-0 max-w-full overflow-visible px-5 pb-16 pt-4 sm:px-8 marketing:px-12 marketing:pb-24 marketing:pt-6">
         <AppDetailPageSkeleton v-if="loading" />
         <template v-else-if="ad">
           <FirmyCompanyAdDetailView

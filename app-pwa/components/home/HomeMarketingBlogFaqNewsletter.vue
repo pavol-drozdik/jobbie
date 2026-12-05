@@ -1,11 +1,11 @@
 <template>
   <section
-    class="mt-[72px] flex w-full flex-col items-center bg-marketing-green px-5 pb-[60px] pt-[60px] text-center marketing:mt-[120px] marketingXl:mt-[140px]"
+    class="mt-24 flex w-full flex-col items-center bg-marketing-green px-5 pb-20 pt-20 text-center sm:px-8 marketing:pb-28 marketing:pt-28 marketing:mt-[150px]"
   >
     <h2 class="font-dmSans text-[32px] font-extrabold leading-[1.1] text-white marketing:text-[52px] marketing:leading-[1.05] marketingXl:text-[60px] marketingXl:leading-[60px]">
       {{ S.homeDownloadTitle }}
     </h2>
-    <p class="mb-4 pt-[20px] max-w-[900px] font-dmSans text-[17px] font-medium text-white/80 marketing:text-2xl marketingXl:text-[28px]">
+    <p class="mb-6 mt-0 pt-6 max-w-[46ch] font-dmSans text-[17px] font-medium leading-relaxed text-white/80 marketing:text-2xl marketingXl:text-[28px]">
       {{ S.homeDownloadLead }}
     </p>
     <p
@@ -15,13 +15,13 @@
       {{ S.homeDownloadStatus }}
     </p>
   </section>
-  <section class="mt-[72px] flex w-full flex-col items-center marketing:mt-[120px] marketingXl:mt-[140px]">
-    <div class="box-border w-full max-w-[1400px] px-5">
+  <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
+    <div class="box-border w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
       <h2 class="mt-0 text-center font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:mb-5 marketingXl:text-[60px] marketingXl:leading-[60px]">
         Z nášho<span class="text-marketing-green"> blogu</span>
       </h2>
     </div>
-    <div class="mt-[40px] box-border grid w-full max-w-[1400px] grid-cols-1 items-stretch gap-[25px] px-5 marketing:grid-cols-3">
+    <div class="mt-10 box-border grid w-full max-w-[1280px] grid-cols-1 items-stretch gap-7 marketing:mt-14 px-5 sm:px-8 marketing:px-12 marketing:grid-cols-3">
       <BlogPostCard
         v-for="post in homeBlogPosts"
         :key="post.id"
@@ -31,13 +31,13 @@
     </div>
     <NuxtLink
       to="/blog"
-      class="mt-5 self-center px-4 py-2.5 font-dmSans text-xl font-bold text-marketing-green no-underline"
+      class="mt-8 self-center px-4 py-2.5 font-dmSans text-xl font-bold text-marketing-green underline decoration-2 underline-offset-4"
     >
       Všetky články
     </NuxtLink>
   </section>
-  <section class="mt-[72px] flex w-full flex-col items-center marketing:mt-[120px] marketingXl:mt-[140px]">
-    <div class="flex w-full max-w-[1400px] flex-col items-stretch gap-10 px-5">
+  <section class="mt-24 flex w-full flex-col items-center marketing:mt-[150px]">
+    <div class="flex w-full max-w-[1280px] flex-col items-stretch gap-10 px-5 sm:px-8 marketing:gap-12 marketing:px-12">
       <h2 class="mt-0 text-center font-dmSans text-[32px] font-extrabold leading-[1.1] text-black marketing:text-[52px] marketing:leading-[1.05] marketingXl:mb-5 marketingXl:text-[60px] marketingXl:leading-[60px]">
         Často kladené <span class="text-marketing-green">otázky</span>
       </h2>
@@ -59,7 +59,7 @@
           {{ tab.label }}
         </button>
       </div>
-      <div class="mx-auto flex w-full max-w-[1200px] flex-col gap-3">
+      <div class="mx-auto flex w-full max-w-[920px] flex-col gap-4">
         <div
           v-for="(item, i) in faqItems"
           :key="`${carouselRole}-${i}`"
@@ -67,7 +67,7 @@
         >
           <button
             type="button"
-            class="flex w-full is-clickable items-center justify-between gap-4 border-none bg-transparent px-5 py-4 text-left marketing:px-7 marketing:py-5"
+            class="flex w-full is-clickable items-center justify-between gap-4 border-none bg-transparent px-5 py-5 text-left marketing:px-8 marketing:py-6"
             :aria-expanded="openFaqIndex === i"
             :aria-controls="`home-faq-panel-${carouselRole}-${i}`"
             :id="`home-faq-trigger-${carouselRole}-${i}`"
@@ -84,17 +84,17 @@
             v-show="openFaqIndex === i"
             :id="`home-faq-panel-${carouselRole}-${i}`"
             role="region"
-            class="overflow-hidden px-5 marketing:px-7"
+            class="overflow-hidden px-5 marketing:px-8"
             :aria-labelledby="`home-faq-trigger-${carouselRole}-${i}`"
           >
-            <p class="m-0 pb-4 text-base font-medium text-black/[0.78] marketing:pb-5 marketing:text-xl">{{ item.answer }}</p>
+            <p class="m-0 max-w-[68ch] pb-5 text-base font-medium leading-relaxed text-black/[0.78] marketing:pb-7 marketing:text-xl">{{ item.answer }}</p>
           </div>
         </div>
       </div>
     </div>
   </section>
-  <section class="mt-[72px] flex w-full flex-col items-center pb-12 marketing:mt-[120px] marketingXl:mt-[140px]">
-    <div class="box-border flex w-full max-w-[1400px] flex-col gap-6 px-5 marketing:flex-row marketing:items-center">
+  <section class="mt-24 flex w-full flex-col items-center pb-16 marketing:mt-[150px]">
+    <div class="box-border flex w-full max-w-[1280px] flex-col gap-10 px-5 sm:px-8 marketing:px-12 marketing:flex-row marketing:items-center marketing:gap-24">
       <div class="w-full pb-4 md:block marketing:w-1/2">
         <HomeFeatureIllustration variant="newsletter" />
       </div>
@@ -110,7 +110,7 @@
             autocomplete="name"
             :placeholder="S.homeNewsletterPlaceholderName"
             :aria-label="`${S.firstName}, voliteľné`"
-            class="addjob-input cv-field mt-5 mb-3 w-full max-w-[420px]"
+            class="addjob-input cv-field mb-3 mt-8 w-full max-w-[420px]"
           >
           <input
             v-model="newsletterEmail"
@@ -122,7 +122,7 @@
             :aria-label="`${S.email}, ${S.required}`"
             class="addjob-input cv-field mb-4 w-full max-w-[420px]"
           >
-          <div class="mb-4 flex items-start gap-2.5 font-dmSans text-base font-medium text-black/80 marketing:text-lg">
+          <div class="mb-6 mt-1 flex max-w-[420px] items-start gap-3 font-dmSans text-base font-medium leading-relaxed text-black/80 marketing:text-lg">
             <AppCheckbox
               id="newsletter-gdpr"
               v-model="newsletterGdpr"

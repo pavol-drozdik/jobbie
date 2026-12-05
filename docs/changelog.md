@@ -1,4 +1,19 @@
-﻿## 2026-07-10 — Admin macOS launch (Gatekeeper / universal)
+﻿## 2026-12-05 — PWA EU whitespace pass (same design, more breathing room)
+
+Changed (spacing / measure only — palette, type, brutal shadows and colour blocks unchanged):
+- **Content column:** page shells `max-w-[1400px] px-5` → `max-w-[1280px] px-5 sm:px-8 marketing:px-12` across 25 pages/components; `.app-shell` 1400 → 1280px; detail pages (`ponuka/[id]`, `profesionali/[id]`, `app/buy-credits`) use the same gutters.
+- **layouts/app.vue header:** desktop nav from 1200px (`marketingXl`) instead of 900px — fixes nav items wrapping outside the pill at 900–1199px; nav/dropdown/auth button text 20px → 17px; pill capped at 1376px (was 2000px, misaligned on wide screens); `main` top offset +1rem.
+- **AppSiteFooter:** aligned to 1280px column; more top margin and column gaps.
+- **Home (`pages/index.vue`, `HomeHeroSection`, `HomeMarketingBlogFaqNewsletter`):** section spacing 72/110–140px → 96/150px; more heading→subtitle→content space; wider grid gaps; subtitles capped at `60ch`; FAQ list narrowed to 920px with roomier rows; CTA panel aligned to the column.
+- **Catalog filters (`catalogFilterHeroClass`, `ApplicantsJobsFiltersBar`, `FindFiltersDropdownGrid`):** more panel padding (56px desktop), larger field row gaps; job/professional card grids `gap-[25px]` → `gap-6 lg:gap-7`.
+- **Settings & dashboard shells, `SettingsSection*`, `SettingsToggleRow`, `SettingsDashboardCard`:** more vertical rhythm and card padding.
+- **Wizards (`JobPostShell`, `JobEmailAlertWizardShell`, `CvPrototypeShell`):** wider sidebar/form gap, 48px form padding ≥1200px, roomier footer.
+- **Accessibility:** hint/description text on white `text-black/42–55` → `text-black/60` in touched components (WCAG AA contrast, European Accessibility Act).
+
+Docs:
+- **docs/frontend.md:** "Spacing & content column" conventions.
+
+## 2026-07-10 — Admin macOS launch (Gatekeeper / universal)
 
 - **electron-builder:** universal `.dmg`/`.zip` (Apple Silicon + Intel), ad-hoc `sign: "-"`, macOS entitlements; CI no longer sets `CSC_IDENTITY_AUTO_DISCOVERY=false` on Mac (was blocking codesign).
 - **Docs:** macOS „nie je možné otvoriť“ troubleshooting (`xattr -cr`, right-click Open).

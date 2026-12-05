@@ -1,10 +1,10 @@
 <template>
   <footer
-    class="relative mt-12 w-full bg-marketing-mint border-t-2 border-[#10231A] pb-[max(6rem,calc(4rem+env(safe-area-inset-bottom,0px)))] pt-14 font-dmSans marketing:mt-16 marketing:pb-10 marketing:pt-16"
+    class="relative mt-20 w-full bg-marketing-mint border-t-2 border-[#10231A] pb-[max(6rem,calc(4rem+env(safe-area-inset-bottom,0px)))] pt-16 font-dmSans marketing:mt-28 marketing:pb-12 marketing:pt-20"
   >
-    <div class="mx-auto w-full max-w-[1320px] px-5 marketing:px-12">
+    <div class="mx-auto w-full max-w-[1280px] px-5 sm:px-8 marketing:px-12">
       <div
-        class="grid grid-cols-1 gap-10 sm:grid-cols-2 marketing:grid-cols-[1.05fr_0.95fr_1fr_1.6fr] marketing:gap-x-12 marketing:gap-y-10"
+        class="grid grid-cols-1 gap-10 sm:grid-cols-2 marketing:grid-cols-[1.05fr_0.95fr_1fr_1.6fr] marketing:gap-x-16 marketing:gap-y-12"
       >
         <div class="flex min-w-0 flex-col gap-5 sm:col-span-2 marketing:col-span-1">
           <AppBrandLogo
@@ -63,7 +63,7 @@
           <h3 :class="footerHeadingClass">
             {{ S.footerQuickMenuHeading }}
           </h3>
-          <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li v-for="(item, index) in footerQuickMenuItems" :key="index">
               <NuxtLink :to="item.to" :class="footerLinkClass">
                 {{ item.label }}
@@ -86,7 +86,7 @@
           <h3 :class="footerHeadingClass">
             {{ S.footerGuides }}
           </h3>
-          <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li v-for="item in footerGuideItems" :key="item.slug">
               <NuxtLink :to="ROUTES.blogPost(item.slug)" :class="footerLinkClass">
                 {{ item.label }}
@@ -168,7 +168,7 @@
       </div>
 
       <div
-        class="mt-12 flex flex-col items-start gap-4 border-t border-black/8 pt-5 marketing:flex-row marketing:items-center marketing:justify-between marketing:gap-5"
+        class="mt-16 flex flex-col items-start gap-4 border-t border-black/8 pt-6 marketing:flex-row marketing:items-center marketing:justify-between marketing:gap-5"
       >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p class="m-0 font-dmSans text-[14.5px] font-normal text-marketing-abBottom">

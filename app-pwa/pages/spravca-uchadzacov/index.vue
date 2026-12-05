@@ -38,7 +38,7 @@
 
   />
 
-  <div v-else class="mx-auto w-full max-w-[1400px] box-border px-5 pb-10 font-dmSans text-black/80">
+  <div v-else class="mx-auto w-full max-w-[1280px] box-border px-5 sm:px-8 marketing:px-12 pb-10 font-dmSans text-black/80">
 
     <ApplicantsJobsFiltersBar
 

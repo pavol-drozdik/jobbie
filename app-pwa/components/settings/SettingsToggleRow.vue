@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex min-h-[52px] items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
+    class="flex min-h-[52px] items-start justify-between gap-6 py-5 first:pt-0 last:pb-0"
     :class="disabled ? 'opacity-50' : ''"
   >
     <div class="min-w-0 flex-1">
@@ -11,7 +11,7 @@
       >
         {{ label }}
       </label>
-      <p v-if="hint" class="mt-1 font-dmSans text-[13px] leading-snug text-black/45">
+      <p v-if="hint" class="mt-1.5 font-dmSans text-[13px] leading-relaxed text-black/60">
         {{ hint }}
       </p>
     </div>

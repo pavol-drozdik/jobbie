@@ -2,14 +2,14 @@
   <NuxtLink
     :to="to"
     :class="[
-      'group flex min-h-[120px] flex-col rounded-[18px] border-2 border-[#e5e7eb] bg-white p-5 shadow-[0px_2px_4px_rgba(0,0,0,0.06)] transition-colors',
+      'group flex min-h-[132px] flex-col rounded-[18px] border-2 border-[#e5e7eb] bg-white p-6 shadow-[0px_2px_4px_rgba(0,0,0,0.06)] transition-colors',
       disabled
         ? 'pointer-events-none is-disabled-cursor opacity-55'
         : 'hover:border-marketing-green hover:bg-marketing-mint/40',
     ]"
     :aria-disabled="disabled || undefined"
   >
-    <div class="mb-3 flex items-start justify-between gap-2">
+    <div class="mb-4 flex items-start justify-between gap-2">
       <span
         class="flex size-10 shrink-0 items-center justify-center rounded-full bg-marketing-panel text-marketing-green"
       >
@@ -25,7 +25,7 @@
     <h2 class="m-0 font-dmSans text-lg font-extrabold text-black">
       {{ title }}
     </h2>
-    <p class="mt-1.5 flex-1 font-dmSans text-sm leading-snug text-black/50">
+    <p class="mt-2 flex-1 font-dmSans text-sm leading-relaxed text-black/60">
       {{ description }}
     </p>
   </NuxtLink>

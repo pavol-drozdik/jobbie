@@ -1,8 +1,8 @@
 <template>
   <section
-    class="rounded-[20px] bg-white px-6 py-6 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-8"
+    class="rounded-[20px] bg-white px-6 py-7 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A] sm:px-9 sm:py-8"
   >
-    <header class="mb-1">
+    <header class="mb-3">
       <div class="flex items-start gap-3">
         <span
           v-if="icon"
@@ -14,7 +14,7 @@
           <h2 class="m-0 font-dmSans text-[20px] font-extrabold leading-tight text-black">
             {{ title }}
           </h2>
-          <p v-if="description" class="mt-1.5 font-dmSans text-[14px] leading-snug text-black/45">
+          <p v-if="description" class="mt-2 font-dmSans text-[14px] leading-relaxed text-black/60">
             {{ description }}
           </p>
         </div>

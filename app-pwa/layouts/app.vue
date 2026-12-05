@@ -3,13 +3,13 @@
     class="flex min-h-dvh min-w-0 flex-col bg-marketing-mint font-dmSans text-black/80 [box-sizing:border-box] *:box-border"
   >
     <header
-      class="safe-area-pt fixed left-0 right-0 top-0 z-[110] flex justify-center px-[10px] marketing:px-[15px]"
+      class="safe-area-pt fixed left-0 right-0 top-0 z-[110] flex justify-center px-[10px] marketingXl:px-[15px]"
       aria-label="Hlavná navigácia"
     >
       <div
-        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[2000px] items-center justify-between gap-3 rounded-full bg-white px-[15px] shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
+        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[1376px] items-center justify-between gap-3 rounded-full bg-white px-[15px] marketingXl:px-5 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
       >
-        <div class="relative flex h-full w-full items-center gap-2 marketing:gap-3">
+        <div class="relative flex h-full w-full items-center gap-2 marketingXl:gap-3">
           <AppBrandLogo
             :link-to="ROUTES.home"
             variant="full"
@@ -17,10 +17,10 @@
             image-class="h-8 w-auto max-w-[min(100%,11rem)]"
           />
           <nav
-            class="hidden min-w-0 flex-1 flex-wrap justify-center marketing:flex"
+            class="hidden min-w-0 flex-1 flex-wrap justify-center marketingXl:flex"
             aria-label="Odkazy"
           >
-            <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <div class="flex flex-nowrap items-center justify-center gap-1">
               <div
                 v-for="group in navGroups"
                 :key="group.id"
@@ -32,7 +32,7 @@
               >
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[20px] font-semibold text-black/80 transition-colors outline-none ring-marketing-green hover:text-marketing-green focus-visible:ring-2"
+                  class="inline-flex items-center gap-1 rounded-full px-3 py-2 text-[17px] font-semibold text-black/80 transition-colors outline-none ring-marketing-green hover:text-marketing-green focus-visible:ring-2"
                   :aria-expanded="desktopOpenGroupId === group.id"
                   :aria-controls="`nav-group-${group.id}`"
                   @click="toggleDesktopGroup(group.id)"
@@ -54,7 +54,7 @@
                   role="menu"
                 >
                   <div class="h-2" aria-hidden="true" />
-                  <div class="rounded-2xl border border-black/10 bg-white p-4 shadow-[0_12px_28px_rgba(0,0,0,0.12)]">
+                  <div class="rounded-2xl border border-black/10 bg-white p-3 shadow-[0_12px_28px_rgba(0,0,0,0.12)]">
                   <template v-for="item in group.items" :key="`${group.id}-${item.label}`">
                     <NuxtLink
                       v-if="item.to"
@@ -66,8 +66,8 @@
                     >
                       <AppIcon :name="item.icon" :size="20" class="shrink-0" />
                       <span class="min-w-0">
-                        <span class="block text-[20px] font-semibold leading-tight">{{ item.label }}</span>
-                          <span v-if="item.description" class="mt-0.5 block text-[14px] leading-tight text-black/45">{{ item.description }}</span>
+                        <span class="block text-[17px] font-semibold leading-tight">{{ item.label }}</span>
+                          <span v-if="item.description" class="mt-1 block text-[14px] leading-snug text-black/55">{{ item.description }}</span>
                       </span>
                     </NuxtLink>
                     <div
@@ -76,8 +76,8 @@
                     >
                       <AppIcon :name="item.icon" :size="20" class="shrink-0" />
                       <span class="min-w-0">
-                        <span class="block text-[20px] font-semibold leading-tight">{{ item.label }}</span>
-                          <span v-if="item.description" class="mt-0.5 block text-[14px] leading-tight text-black/45">{{ item.description }}</span>
+                        <span class="block text-[17px] font-semibold leading-tight">{{ item.label }}</span>
+                          <span v-if="item.description" class="mt-1 block text-[14px] leading-snug text-black/55">{{ item.description }}</span>
                       </span>
                     </div>
                   </template>
@@ -88,13 +88,13 @@
                 <NuxtLink
                   v-if="item.to && !item.placeholder"
                   :to="item.to"
-                  class="inline-flex items-center rounded-full px-3 py-1.5 text-[20px] font-semibold text-black/80 no-underline transition-colors outline-none ring-marketing-green hover:text-marketing-green focus-visible:ring-2"
+                  class="inline-flex items-center rounded-full px-3 py-2 text-[17px] font-semibold text-black/80 no-underline transition-colors outline-none ring-marketing-green hover:text-marketing-green focus-visible:ring-2"
                 >
                   {{ item.label }}
                 </NuxtLink>
                 <span
                   v-else
-                  class="inline-flex is-disabled-cursor items-center rounded-full px-3 py-1.5 text-[20px] font-semibold text-black/40"
+                  class="inline-flex is-disabled-cursor items-center rounded-full px-3 py-2 text-[17px] font-semibold text-black/40"
                   aria-disabled="true"
                 >
                   {{ item.label }}
@@ -104,23 +104,23 @@
           </nav>
           <div class="relative z-10 ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <template v-if="showGuestAuth">
-              <div class="hidden items-center gap-2 marketing:flex">
+              <div class="hidden items-center gap-2 marketingXl:flex">
                 <NuxtLink
                   :to="registerTo"
-                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-2 border-jobbie-ink bg-jobbie-pink px-4 text-[20px] font-bold text-jobbie-ink no-underline"
+                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-2 border-jobbie-ink bg-jobbie-pink px-5 text-[17px] font-bold text-jobbie-ink no-underline"
                 >
                   {{ S.navRegister }}
                 </NuxtLink>
                 <NuxtLink
                   :to="loginTo"
-                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-none bg-marketing-green px-4 text-[20px] font-bold text-white no-underline"
+                  class="inline-flex h-10 is-clickable items-center justify-center whitespace-nowrap rounded-full border-none bg-marketing-green px-5 text-[17px] font-bold text-white no-underline"
                 >
                   {{ S.signIn }}
                 </NuxtLink>
               </div>
             </template>
             <template v-else-if="showUserAuth">
-              <div class="hidden items-center gap-0.5 marketing:flex">
+              <div class="hidden items-center gap-0.5 marketingXl:flex">
                 <AppNotificationBell variant="desktop" />
                 <NuxtLink
                   :to="navItemMessages.to"
@@ -138,16 +138,16 @@
               </div>
               <NuxtLink
                 :to="navItemProfile.to"
-                class="hidden h-10 max-w-[18rem] is-clickable items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[20px] font-semibold text-black/80 no-underline marketing:inline-flex"
+                class="hidden h-10 max-w-[18rem] is-clickable items-center gap-1.5 rounded-full border-none bg-transparent px-3 text-[17px] font-semibold text-black/80 no-underline marketingXl:inline-flex"
               >
                 <AppIcon :name="navItemProfile.icon" :size="20" class="shrink-0" />
                 <span class="hidden min-w-0 whitespace-nowrap min-[480px]:inline">{{ profileNavLabel }}</span>
               </NuxtLink>
-              <AppNotificationBell class="shrink-0 marketing:hidden" variant="mobile" />
+              <AppNotificationBell class="shrink-0 marketingXl:hidden" variant="mobile" />
             </template>
             <button
               type="button"
-              class="marketing:hidden relative z-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-black/85 outline-none ring-marketing-green transition-colors hover:bg-black/5 focus-visible:ring-2"
+              class="marketingXl:hidden relative z-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-black/85 outline-none ring-marketing-green transition-colors hover:bg-black/5 focus-visible:ring-2"
               :aria-label="mobileNavOpen ? S.navCloseMenu : S.navOpenMenu"
               :aria-expanded="mobileNavOpen"
               aria-controls="app-mobile-nav-dropdown"
@@ -173,14 +173,14 @@
     <Teleport to="body">
       <div
         v-if="mobileNavOpen"
-        class="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[1px] marketing:hidden"
+        class="fixed inset-0 z-[100] bg-black/40 backdrop-blur-[1px] marketingXl:hidden"
         aria-hidden="true"
         @click="closeMobileNav"
       />
       <div
         v-if="mobileNavOpen"
         id="app-mobile-nav-dropdown"
-        class="marketing:hidden fixed left-3 right-3 z-[101] mt-5 flex max-h-[min(78vh,calc(100dvh-5rem))] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] shadow-[0_12px_40px_rgba(0,0,0,0.12)]"
+        class="marketingXl:hidden fixed left-3 right-3 z-[101] mt-5 flex max-h-[min(78vh,calc(100dvh-5rem))] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] shadow-[0_12px_40px_rgba(0,0,0,0.12)]"
         :style="{
           top: 'calc(0.625rem + 3.5rem + max(0.25rem, env(safe-area-inset-top, 0px)))',
         }"
@@ -579,14 +579,14 @@ function toggleDesktopGroup(id: string): void {
 .app-layout-main {
   min-height: 0;
   overflow: visible;
-  padding-top: calc(0.625rem + 4.375rem + max(0.25rem, env(safe-area-inset-top, 0px)));
+  padding-top: calc(0.625rem + 4.375rem + 1rem + max(0.25rem, env(safe-area-inset-top, 0px)));
 }
 .app-layout-main--flush-top {
   padding-top: 0;
 }
 @media (min-width: 900px) {
   .app-layout-main {
-    padding-top: calc(0.625rem + 4.375rem + max(0.25rem, env(safe-area-inset-top, 0px)));
+    padding-top: calc(0.625rem + 4.375rem + 1rem + max(0.25rem, env(safe-area-inset-top, 0px)));
   }
   .app-layout-main--flush-top {
     padding-top: 0;

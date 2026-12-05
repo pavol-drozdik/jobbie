@@ -1,7 +1,7 @@
 <template>
-  <div class="grid min-w-0 w-full grid-cols-1 gap-5 md:grid-cols-2 marketing:grid-cols-3">
+  <div class="grid min-w-0 w-full grid-cols-1 gap-x-5 gap-y-6 md:grid-cols-2 marketing:grid-cols-3 marketing:gap-x-6 marketing:gap-y-7">
     <!-- Jobs: publish date | CV: experience -->
-    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2">
+    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-experience" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.cvDbBasicExperience }}
       </label>
@@ -42,7 +42,7 @@
     </div>
     <div
       v-else
-      class="relative flex min-w-0 flex-col gap-2 max-[899px]:order-last marketing:order-none"
+      class="relative flex min-w-0 flex-col gap-2.5 max-[899px]:order-last marketing:order-none"
     >
       <label for="find-filter-date" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.findFilterPublishTime }}
@@ -81,7 +81,7 @@
     </div>
 
     <!-- Category (jobs) / employment type multi (CV) -->
-    <div class="relative flex min-w-0 flex-col gap-2">
+    <div class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-category" class="font-dmSans text-base font-semibold text-white/90">
         {{ isCvDatabase ? S.cvDbBasicJobType : S.findFilterIndustry }}
       </label>
@@ -138,7 +138,7 @@
     </div>
 
     <!-- Location (SK municipalities or foreign countries) -->
-    <div class="relative flex min-w-0 flex-col gap-2">
+    <div class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-location" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.filterLocation }}
       </label>
@@ -162,7 +162,7 @@
     </div>
 
     <!-- Pay (jobs) / max salary (CV) -->
-    <div class="relative flex min-w-0 flex-col gap-2">
+    <div class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-pay" class="font-dmSans text-base font-semibold text-white/90">
         {{ isCvDatabase ? S.cvDbBasicSalaryMax : S.findFilterPay }}
       </label>
@@ -230,7 +230,7 @@
     </div>
 
     <!-- Job type (jobs) / availability (CV) -->
-    <div class="relative flex min-w-0 flex-col gap-2">
+    <div class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-jobtype" class="font-dmSans text-base font-semibold text-white/90">
         {{ isCvDatabase ? S.cvDbBasicAvailability : S.filterJobType }}
       </label>
@@ -286,7 +286,7 @@
 
     <!-- Sort (jobs; CV uses order-last on mobile for sort) -->
     <div
-      class="relative flex min-w-0 flex-col gap-2"
+      class="relative flex min-w-0 flex-col gap-2.5"
       :class="isCvDatabase ? 'max-[899px]:order-last marketing:order-none' : ''"
     >
       <label for="find-filter-sort" class="font-dmSans text-base font-semibold text-white/90">
@@ -330,7 +330,7 @@
     </div>
 
     <!-- CV: skills -->
-    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2">
+    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-skills" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.cvDbBasicSkills }}
       </label>
@@ -365,7 +365,7 @@
     </div>
 
     <!-- CV: languages -->
-    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2">
+    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-languages" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.cvDbAdvSecLanguages }}
       </label>
@@ -434,7 +434,7 @@
     </div>
 
     <!-- CV: education -->
-    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2">
+    <div v-if="isCvDatabase" class="relative flex min-w-0 flex-col gap-2.5">
       <label for="find-filter-education" class="font-dmSans text-base font-semibold text-white/90">
         {{ S.cvDbBasicEducation }}
       </label>
