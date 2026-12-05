@@ -43,7 +43,7 @@ Extra breathing room is added **vertically**; widths and horizontal gutters stay
 - **Content column (unchanged):** `mx-auto w-full max-w-[1400px] px-5`; `.app-shell` 1400px. Do not narrow the column or widen side gutters for "more whitespace".
 - **Section rhythm (home/marketing):** `mt-24 marketing:mt-[150px]` between sections; heading → subtitle `mt-4`/`mt-5`; header block → content `mt-10 marketing:mt-14`.
 - **Grids:** keep the original horizontal gap and only raise the vertical one, e.g. `gap-x-[25px] gap-y-6 lg:gap-y-7`; cards/panels raise `py-*`, keep `px-*`.
-- **Header:** pill spans the full screen width (`max-w-[2000px]`). Desktop nav shows from `marketingXl` (1200px), hamburger below (17px nav no longer wraps out of the pill at 900–1199px); `main` has `+1rem` top offset under the fixed header.
+- **Header:** pill capped at `max-w-[1376px]` (centred, not edge to edge). Desktop nav shows from `marketingXl` (1200px), hamburger below (17px nav no longer wraps out of the pill at 900–1199px); `main` has `+1rem` top offset under the fixed header.
 - **Secondary text contrast:** use `text-black/60` (not `/42`–`/50`) for hints and descriptions on white — WCAG AA (European Accessibility Act).
 
 

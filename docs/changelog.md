@@ -1,4 +1,8 @@
-﻿## 2026-12-05 — PWA whitespace: vertical only, full-width header
+﻿## 2026-12-05 — PWA header pill narrower again
+
+- **layouts/app.vue:** header pill back to `max-w-[1376px]` (centred) per product feedback; content column stays `max-w-[1400px] px-5`.
+
+## 2026-12-05 — PWA whitespace: vertical only, full-width header
 
 Follow-up to the EU whitespace pass below (product feedback: whitespace should be vertical, header edge to edge):
 - **Reverted horizontal changes:** content column back to `max-w-[1400px] px-5` (and `.app-shell` 1400px, footer 1320px, hero 1440px with original gutters); header pill back to full width (`max-w-[2000px]`); original horizontal padding on cards/panels/wizards/filter heroes; original horizontal grid gaps; removed added line-length caps and FAQ narrowing.

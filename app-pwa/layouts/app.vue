@@ -7,7 +7,7 @@
       aria-label="Hlavná navigácia"
     >
       <div
-        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[2000px] items-center justify-between gap-3 rounded-full bg-white px-[15px] shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
+        class="mx-auto mt-2.5 flex h-[70px] w-full max-w-[1376px] items-center justify-between gap-3 rounded-full bg-white px-[15px] marketingXl:px-5 shadow-[0_0_0_2px_#10231A,4px_4px_0_2px_#10231A]"
       >
         <div class="relative flex h-full w-full items-center gap-2 marketingXl:gap-3">
           <AppBrandLogo
