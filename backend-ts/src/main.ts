@@ -20,6 +20,14 @@ import {
 
 const MAX_CSP_REPORT_BYTES = 8_192;
 
+// Safety net: a stray fire-and-forget promise must not terminate the API (Node >= 15
+// exits on unhandled rejections). Sentry adds its own handler only when SENTRY_DSN is set.
+process.on('unhandledRejection', (reason: unknown) => {
+  const detail =
+    reason instanceof Error ? (reason.stack ?? reason.message) : String(reason);
+  console.error(`[unhandledRejection] ${detail}`);
+});
+
 async function bootstrap() {
   if (isNodeProduction() && !parseCorsOriginsFromEnv(process.env.CORS_ORIGINS)) {
     console.error(
@@ -52,7 +60,10 @@ async function bootstrap() {
     // contexts per the WHATWG spec — treat it the same as no-origin for
     // bypass paths only (safe: /health and /metrics are probe/scrape paths with
     // separate auth or no secrets; /api/seo/* is public read-only).
-    if (shouldBypassCors(req.path) && isCorsProbeOrigin(req.headers.origin)) {
+    if (
+      shouldBypassCors(req.path, req.method) &&
+      isCorsProbeOrigin(req.headers.origin)
+    ) {
       return next();
     }
     return createExpressCorsMiddleware(corsOptions)(req, res, next);

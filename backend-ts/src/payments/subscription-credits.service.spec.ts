@@ -17,6 +17,8 @@ describe('SubscriptionCreditsService', () => {
     paidInvoiceGrantExists?: boolean;
     insertGrantError?: { code: string } | null;
     retrieveSubscriptionWithLatestInvoice?: jest.Mock;
+    /** Simulates a concurrent grant winning: ledger row appears, our RPC hits the unique index. */
+    grantLosesRace?: boolean;
   }): SubscriptionCreditsService {
     let ledgerGrantExists = opts.freePeriodGrantExists ?? false;
     const supabase = {
@@ -34,10 +36,14 @@ describe('SubscriptionCreditsService', () => {
                       maybeSingle: async () => ({ data: opts.subRow ?? null }),
                     };
                   }
+                  const byStripeId = opts.subRow
+                    ? { user_id: 'user-1', plan_id: opts.subRow.plan_id }
+                    : null;
                   return {
                     eq: () => ({
                       maybeSingle: async () => ({ data: opts.subRow ?? null }),
                     }),
+                    maybeSingle: async () => ({ data: byStripeId }),
                   };
                 },
               }),
@@ -59,7 +65,11 @@ describe('SubscriptionCreditsService', () => {
                   ? { id: 'ledger-1' }
                   : null,
             });
-            const afterGt = { maybeSingle: maybeSingleResult };
+            const afterLimit = { maybeSingle: maybeSingleResult };
+            const afterGt = {
+              maybeSingle: maybeSingleResult,
+              limit: () => afterLimit,
+            };
             const afterThirdEq = { gt: () => afterGt };
             const afterSecondEq = {
               eq: () => afterThirdEq,
@@ -99,6 +109,9 @@ describe('SubscriptionCreditsService', () => {
     const credits = {
       grant: jest.fn().mockImplementation(async () => {
         ledgerGrantExists = true;
+        if (opts.grantLosesRace) {
+          throw new Error('duplicate key value violates unique constraint');
+        }
       }),
     } as unknown as CreditsService;
 
@@ -155,6 +168,41 @@ describe('SubscriptionCreditsService', () => {
       const result = await service.ensureFreePlanCreditsForCurrentMonth('user-1');
       expect(result).toEqual({ applied: true });
       expect(getGrantMock(service)).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('concurrent free grant', () => {
+    it('treats a unique-index rejection as already granted (no duplicate notification)', async () => {
+      const service = createService({
+        subRow: { plan_id: 'plan-free' },
+        planRow: { slug: 'zadarmo', monthly_credits: 5 },
+        grantLosesRace: true,
+      });
+      const result = await service.ensureFreePlanCreditsForCurrentMonth('user-1');
+      expect(result).toEqual({ applied: true });
+      expect(createNotificationMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('paid invoice grant race', () => {
+    it('returns applied when the concurrent webhook already granted this invoice', async () => {
+      const service = createService({
+        subRow: { plan_id: 'plan-start' },
+        planRow: { slug: 'start', monthly_credits: 10 },
+        insertGrantError: { code: '23505' },
+        grantLosesRace: true,
+      });
+      const invoice = {
+        id: 'in_race',
+        status: 'paid',
+        billing_reason: 'subscription_cycle',
+        metadata: { user_id: 'user-1', plan_id: 'plan-start' },
+        parent: { subscription_details: { subscription: 'sub_race' } },
+      } as unknown as Invoice;
+      await expect(
+        service.grantFromPaidSubscriptionInvoice(invoice),
+      ).resolves.toEqual({ applied: true });
+      expect(createNotificationMock).not.toHaveBeenCalled();
     });
   });
 

@@ -9,7 +9,7 @@ Checkout creates Stripe `Invoice` objects:
 - **Credits** — standalone PaymentIntent on `/platba`; after `payment_intent.succeeded`, backend creates a finalized Invoice and marks it **paid** (`attachPayment` / `paid_out_of_band`), then emails the PDF via SMTP.
 - **Subscriptions** — [Stripe Billing](https://docs.stripe.com/billing/subscriptions/overview) (`subscriptions.create` → recurring invoices). `invoice.paid` webhook emails the faktúra via SMTP.
 
-Idempotency: `billing_invoice_email_dispatches` (one email per `stripe_invoice_id`).
+Idempotency: `billing_invoice_email_dispatches` (one email per `stripe_invoice_id`). A send inserts the row as `status = 'sending'` and flips it to `sent` after SMTP accepts the message; a failed send deletes the row. A `sending` row older than **15 min** (worker crashed or hung) may be re-claimed, so a stuck claim never blocks the email forever. The PDF download has a 20 s timeout.
 
 ---
 

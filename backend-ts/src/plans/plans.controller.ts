@@ -86,7 +86,6 @@ export class PlansController {
   async getMySubscription(
     @CurrentUserDecorator() user: CurrentUser,
   ): Promise<MySubscriptionResponseDto | null> {
-    await this.billingPurchaseAuth.assertBillingPurchaseAccessForUser(user.id);
     const { data: subData } = await this.supabase
       .getClient()
       .from('user_subscriptions')

@@ -27,6 +27,13 @@ function mockConfig(overrides: Record<string, string> = {}): ConfigService {
 }
 
 describe('stripe-invoice-sk', () => {
+  it('formats the delivery date in Slovak time, not server UTC', () => {
+    // 2026-12-05T23:30:00Z is already 6 December 00:30 in Bratislava (CET).
+    const unix = Date.UTC(2026, 11, 5, 23, 30, 0) / 1000;
+    expect(formatSkInvoiceDateLong(unix)).toContain('6.');
+    expect(formatSkInvoiceDateLong(unix)).not.toContain('5.');
+  });
+
   describe('filterStripeInvoiceCustomFields', () => {
     it('removes legacy konštantný symbol', () => {
       expect(

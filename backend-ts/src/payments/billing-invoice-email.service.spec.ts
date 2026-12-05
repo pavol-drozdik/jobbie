@@ -22,6 +22,8 @@ describe('BillingInvoiceEmailService', () => {
     invoice?: Record<string, unknown>;
     sendOk?: boolean;
     fetchOk?: boolean;
+    /** Existing claim is a stale `sending` row that this call may take over. */
+    staleTakeover?: boolean;
   }) {
     const email = {
       isConfigured: () => opts.smtp !== false,
@@ -36,6 +38,19 @@ describe('BillingInvoiceEmailService', () => {
     const deleteMock = jest.fn().mockReturnValue({
       eq: async () => opts.claimDelete ?? { error: null },
     });
+    // Chainable update: `.eq()` (mark sent, awaited) or `.eq().eq().lt().select().maybeSingle()`
+    // (stale takeover).
+    const updateBuilder: Record<string, unknown> = {
+      eq: () => updateBuilder,
+      lt: () => updateBuilder,
+      select: () => updateBuilder,
+      maybeSingle: async () => ({
+        data: opts.staleTakeover ? { stripe_invoice_id: invoiceId } : null,
+        error: null,
+      }),
+      then: (resolve: (v: { error: null }) => unknown) => resolve({ error: null }),
+    };
+    const updateMock = jest.fn().mockReturnValue(updateBuilder);
 
     const supabase = {
       getClient: () => ({
@@ -44,6 +59,7 @@ describe('BillingInvoiceEmailService', () => {
             return {
               insert: insertMock,
               delete: deleteMock,
+              update: updateMock,
             };
           }
           throw new Error(`unexpected table ${table}`);
@@ -94,6 +110,7 @@ describe('BillingInvoiceEmailService', () => {
       email,
       insertMock,
       deleteMock,
+      updateMock,
       restore: () => {
         global.fetch = originalFetch;
       },
@@ -128,6 +145,26 @@ describe('BillingInvoiceEmailService', () => {
     restore();
     expect(result.sent).toBe(false);
     expect(email.sendHtmlEmail).not.toHaveBeenCalled();
+  });
+
+  it('marks the dispatch sent after a successful send', async () => {
+    const { svc, updateMock, restore } = createService({});
+    await svc.sendPaidInvoiceEmailIfNeeded(invoiceId);
+    restore();
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'sent' }),
+    );
+  });
+
+  it('takes over a stale sending claim left by a crashed worker', async () => {
+    const { svc, email, restore } = createService({
+      claimInsert: { data: null, error: { code: '23505', message: 'dup' } },
+      staleTakeover: true,
+    });
+    const result = await svc.sendPaidInvoiceEmailIfNeeded(invoiceId);
+    restore();
+    expect(result.sent).toBe(true);
+    expect(email.sendHtmlEmail).toHaveBeenCalled();
   });
 
   it('releases claim when SMTP fails', async () => {

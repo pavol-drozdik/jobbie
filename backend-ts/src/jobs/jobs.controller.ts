@@ -15,6 +15,7 @@ import {
   BadRequestException,
   UnauthorizedException,
   UseInterceptors,
+  Logger,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwksAuthGuard } from '../auth/jwks-auth.guard';
@@ -162,6 +163,8 @@ function jobRowLiveFlags(row: JobRow): {
 
 @Controller('jobs')
 export class JobsController {
+  private readonly logger = new Logger(JobsController.name);
+
   constructor(
     private supabase: SupabaseService,
     private feedScoring: FeedScoringService,
@@ -178,7 +181,14 @@ export class JobsController {
   ) {}
 
   private triggerFirstPublishPromo(userId: string): void {
-    void this.promoCampaigns.tryAutoGrantOnFirstPublish(userId);
+    // Fire-and-forget: a rejection here must never become an unhandled rejection.
+    void this.promoCampaigns
+      .tryAutoGrantOnFirstPublish(userId)
+      .catch((err: unknown) =>
+        this.logger.warn(
+          `tryAutoGrantOnFirstPublish failed for ${userId}: ${String(err)}`,
+        ),
+      );
   }
 
   private async enrichJobsTopBadge(

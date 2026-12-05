@@ -24,6 +24,9 @@ import { SubscriptionLimitsService } from './subscription-limits.service';
 
 export { INSUFFICIENT_CREDITS_MESSAGE };
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type SpendMeta = {
   reason: string;
   refType?: string | null;
@@ -121,8 +124,14 @@ export class CreditsService {
       deviceId: null,
       eventType: meta.eventType ?? 'credits.spend',
       subjectType: meta.subjectType ?? meta.refType ?? null,
-      subjectId: meta.subjectId ?? (meta.refId ? null : null),
-      payload: { reason: meta.reason, amount },
+      // audit_events.subject_id is uuid — composite refs (e.g. renew/promote keys) stay in payload only.
+      subjectId: meta.subjectId ?? (meta.refId && UUID_RE.test(meta.refId) ? meta.refId : null),
+      payload: {
+        reason: meta.reason,
+        amount,
+        ref_type: meta.refType ?? null,
+        ref_id: meta.refId ?? null,
+      },
     });
 
     // Idempotency: duplicate ref_type+ref_id returns existing spend without double-charging.

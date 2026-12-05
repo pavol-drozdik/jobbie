@@ -199,7 +199,7 @@ Align **Supabase Dashboard → Authentication → Providers → Email** (and rel
 - `POST /api/auth/security/login-attempt` + `login_attempt_counters`
 - Cloudflare Turnstile when `TURNSTILE_SECRET_KEY` / `NUXT_PUBLIC_TURNSTILE_SITE_KEY` configured — shared [`useTurnstileWidget`](../app-pwa/composables/useTurnstileWidget.ts) (invisible, off-screen), [`useAuthCaptcha`](../app-pwa/composables/useAuthCaptcha.ts), and [`AuthTurnstileWidget`](../app-pwa/components/auth/AuthTurnstileWidget.vue)
 - **Login:** invisible Turnstile; fresh `captchaToken` on each `signInWithPassword` for Supabase (dashboard CAPTCHA). Nest `login-status` / `login-attempt` do **not** siteverify the same token (single-use).
-- **Register:** invisible Turnstile on wizard step 4; `POST /api/auth/security/signup-email-status` (email only) then Supabase `signUp` with `captchaToken` — no duplicate Nest verify
+- **Register:** invisible Turnstile on wizard step 4; Supabase `signUp` with `captchaToken` — no duplicate Nest verify. There is **no** email-existence pre-check endpoint (the former `signup-email-status` was an account-enumeration oracle); an already-registered email is detected from the empty `identities` array Supabase returns.
 - **Forgot password:** widget on email step when keys configured; `resetPasswordForEmail` with `captchaToken`
 - **Password reset / settings:** Turnstile on recovery and settings password forms when keys configured; reauthentication `signInWithPassword` includes `captchaToken`
 - **Supabase Dashboard:** Authentication → Settings → Security → enable CAPTCHA (Turnstile) with the same secret as `TURNSTILE_SECRET_KEY` when enforcing server-side
@@ -224,6 +224,7 @@ Align **Supabase Dashboard → Authentication → Providers → Email** (and rel
 | Malware scan on uploads | ClamAV via `CLAMAV_HOST`; production fail-closed when unset (see SECURITY.md) |
 | Bearer fallback in PWA | Transition path; prefer cookies. Session routes use `jb_at` cookie when Bearer absent. |
 | Login lockout reset | Only via `POST /api/auth/session` after JWT verify — not client `login-attempt` success |
+| Login lockout scope | `login-status` blocks only the IP stored in `login_attempt_counters.last_failed_ip`; failures reported from one IP cannot lock the real owner out from another |
 | Chat E2EE | Optional encryption at rest with `CHAT_CONTENT_ENCRYPTION_KEY`; not full E2EE E2E |
 | Passkeys | Supabase experimental in PWA plugin — TODO: verify production rollout |
 

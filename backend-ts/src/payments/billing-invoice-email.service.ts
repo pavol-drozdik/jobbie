@@ -13,6 +13,10 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { getBillingInvoiceSupplier } from './stripe-invoice-sk';
 import { STRIPE_API_VERSION, type Invoice, type StripeClient } from './stripe-types';
 
+const PDF_FETCH_TIMEOUT_MS = 20_000;
+/** A `sending` claim older than this is considered abandoned (crash/hang mid-send). */
+const STALE_SENDING_CLAIM_MS = 15 * 60 * 1000;
+
 @Injectable()
 export class BillingInvoiceEmailService {
   private readonly logger = new Logger(BillingInvoiceEmailService.name);
@@ -114,7 +118,9 @@ export class BillingInvoiceEmailService {
     }
 
     try {
-      const pdfRes = await fetch(pdfUrl);
+      const pdfRes = await fetch(pdfUrl, {
+        signal: AbortSignal.timeout(PDF_FETCH_TIMEOUT_MS),
+      });
       if (!pdfRes.ok) {
         throw new Error(`PDF fetch HTTP ${pdfRes.status}`);
       }
@@ -158,6 +164,7 @@ export class BillingInvoiceEmailService {
       if (!sent) {
         throw new Error('SMTP sendHtmlEmail returned false');
       }
+      await this.markDispatchSent(trimmedId);
       this.logger.log(
         `Billing invoice email sent for ${trimmedId} to ${recipient}`,
       );
@@ -205,6 +212,11 @@ export class BillingInvoiceEmailService {
     return null;
   }
 
+  /**
+   * Claim the send for this invoice. A fresh row is inserted as `sending`; an existing
+   * `sending` row older than the stale window (worker crashed/hung mid-send) is taken over.
+   * A `sent` row means the email already went out.
+   */
   private async claimDispatch(
     stripeInvoiceId: string,
     recipientEmail: string,
@@ -215,19 +227,60 @@ export class BillingInvoiceEmailService {
       .insert({
         stripe_invoice_id: stripeInvoiceId,
         recipient_email: recipientEmail,
+        status: 'sending',
+        claimed_at: new Date().toISOString(),
       })
       .select('stripe_invoice_id')
       .maybeSingle();
-    if (error) {
-      if (error.code === '23505') {
-        return false;
-      }
+    if (!error) {
+      return Boolean(data);
+    }
+    if (error.code !== '23505') {
       this.logger.warn(
         `billing_invoice_email_dispatches insert failed for ${stripeInvoiceId}: ${error.message}`,
       );
       return false;
     }
-    return Boolean(data);
+    const staleBefore = new Date(
+      Date.now() - STALE_SENDING_CLAIM_MS,
+    ).toISOString();
+    const { data: taken, error: takeErr } = await supabase
+      .from('billing_invoice_email_dispatches')
+      .update({
+        recipient_email: recipientEmail,
+        claimed_at: new Date().toISOString(),
+      })
+      .eq('stripe_invoice_id', stripeInvoiceId)
+      .eq('status', 'sending')
+      .lt('claimed_at', staleBefore)
+      .select('stripe_invoice_id')
+      .maybeSingle();
+    if (takeErr) {
+      this.logger.warn(
+        `billing_invoice_email_dispatches stale takeover failed for ${stripeInvoiceId}: ${takeErr.message}`,
+      );
+      return false;
+    }
+    if (taken) {
+      this.logger.warn(
+        `Re-claiming stale invoice email dispatch for ${stripeInvoiceId}`,
+      );
+    }
+    return Boolean(taken);
+  }
+
+  private async markDispatchSent(stripeInvoiceId: string): Promise<void> {
+    const { error } = await this.supabaseService
+      .getClient()
+      .from('billing_invoice_email_dispatches')
+      .update({ status: 'sent', sent_at: new Date().toISOString() })
+      .eq('stripe_invoice_id', stripeInvoiceId);
+    if (error) {
+      // The email is out; a stale 'sending' row could be re-sent once after 15 min.
+      this.logger.warn(
+        `billing_invoice_email_dispatches mark sent failed for ${stripeInvoiceId}: ${error.message}`,
+      );
+    }
   }
 
   private async releaseDispatch(stripeInvoiceId: string): Promise<void> {

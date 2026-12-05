@@ -27,7 +27,6 @@ import {
   LoginStatusDto,
   SessionHeartbeatDto,
   SessionReportDto,
-  SignupEmailStatusDto,
   VerifyCaptchaDto,
 } from './auth-security.dto';
 
@@ -84,6 +83,7 @@ export class AuthSecurityController {
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async loginStatus(
     @Body() body: LoginStatusDto,
+    @Req() req: Request,
   ): Promise<{
     allowed: boolean;
     retry_after_seconds: number | null;
@@ -94,20 +94,8 @@ export class AuthSecurityController {
     const captchaRequired = await this.security.requiresCaptchaForLogin(
       body.email,
     );
-    const status = await this.security.getLoginStatus(body.email);
+    const status = await this.security.getLoginStatus(body.email, clientIp(req));
     return { ...status, captcha_required: captchaRequired };
-  }
-
-  @Post('security/signup-email-status')
-  @Public()
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 15, ttl: 60_000 } })
-  async signupEmailStatus(
-    @Body() body: SignupEmailStatusDto,
-  ): Promise<{ available: boolean }> {
-    // Captcha is enforced by Supabase signUp; do not siteverify here (single-use tokens).
-    const taken = await this.security.isSignupEmailTaken(body.email);
-    return { available: !taken };
   }
 
   @Post('security/login-attempt')
@@ -123,7 +111,10 @@ export class AuthSecurityController {
       );
     }
     if (!body.success) {
-      const before = await this.security.getLoginStatus(body.email);
+      const before = await this.security.getLoginStatus(
+        body.email,
+        clientIp(req),
+      );
       if (!before.allowed) {
         throw new HttpException(
           {
@@ -157,7 +148,10 @@ export class AuthSecurityController {
       deviceId: null,
       metadata: {},
     });
-    const after = await this.security.getLoginStatus(body.email);
+    const after = await this.security.getLoginStatus(
+      body.email,
+      clientIp(req),
+    );
     return {
       ok: true,
       allowed: after.allowed,

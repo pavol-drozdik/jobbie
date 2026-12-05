@@ -21,19 +21,29 @@ function buildDetailRow(label: string, value: string): string {
 </tr>`;
 }
 
+/** Invoice numbers are short alphanumeric codes; anything else (URLs, sentences) is not echoed. */
+const INVOICE_NUMBER_ECHO_RE = /^[A-Za-z0-9][A-Za-z0-9\-/]{0,39}$/;
+
+/**
+ * The form is public and the recipient address is unverified, so the confirmation sent
+ * to it echoes only structured values. Free text (name, "other" reason) goes to support
+ * only — otherwise the form can be used to send JOBBIE-branded phishing to any address.
+ */
 function buildWithdrawalDetailsTable(snapshot: ContractWithdrawalEmailSnapshot): string {
   const reasonValue =
     snapshot.reasonLabel == null
       ? 'Neuvedený'
       : snapshot.reasonOther
-        ? `${snapshot.reasonLabel} — ${snapshot.reasonOther}`
+        ? `${snapshot.reasonLabel} (doplňujúci text prijatý)`
         : snapshot.reasonLabel;
+  const invoiceValue = INVOICE_NUMBER_ECHO_RE.test(snapshot.invoiceNumber)
+    ? snapshot.invoiceNumber
+    : 'Uvedené vo formulári';
 
   const rows = [
-    buildDetailRow('Meno a priezvisko', snapshot.name),
     buildDetailRow('E-mail', snapshot.email),
     buildDetailRow('Produkt', snapshot.productLabel),
-    buildDetailRow('Číslo faktúry', snapshot.invoiceNumber),
+    buildDetailRow('Číslo faktúry', invoiceValue),
     buildDetailRow('Dátum nákupu', snapshot.purchaseDateLabel),
     buildDetailRow('Dôvod odstúpenia', reasonValue),
     buildDetailRow('Dátum a čas odoslania', snapshot.submittedAtLabel),
@@ -59,16 +69,12 @@ export function buildContractWithdrawalUserConfirmationHtml(params: {
   snapshot: ContractWithdrawalEmailSnapshot;
   termsUrl: string;
 }): string {
-  const nameGreeting = params.snapshot.name
-    ? `, ${escapeHtml(params.snapshot.name)}`
-    : '';
-
   return buildAuthStyleEmailLayout({
     appOrigin: params.appOrigin,
     preheader: `Žiadosť o odstúpenie od zmluvy prijatá ${params.snapshot.submittedAtLabel}`,
     titleHtml:
       'Potvrdenie <span style="color:#22c55e;">žiadosti</span>',
-    leadHtml: `Dobrý deň${nameGreeting}, potvrdzujeme prijatie vašej žiadosti o <strong style="font-weight:600;color:#1a1a1a;">odstúpenie od zmluvy</strong>. Zaznamenali sme ju a spracujeme v súlade s obchodnými podmienkami. O ďalšom postupe vás budeme informovať na uvedenú e-mailovú adresu.`,
+    leadHtml: `Dobrý deň, potvrdzujeme prijatie vašej žiadosti o <strong style="font-weight:600;color:#1a1a1a;">odstúpenie od zmluvy</strong>. Zaznamenali sme ju a spracujeme v súlade s obchodnými podmienkami. O ďalšom postupe vás budeme informovať na uvedenú e-mailovú adresu.`,
     bodyHtml: `<p style="margin:0 0 12px 0;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;font-weight:700;line-height:1.4;color:#1a1a1a;">Súhrn vašej žiadosti</p>
 ${buildWithdrawalDetailsTable(params.snapshot)}`,
     footerNoteHtml: `Ak ste žiadosť neodoslali vy, kontaktujte nás na <a href="mailto:podpora@jobbie.sk" style="color:#22c55e;font-weight:600;text-decoration:none;">podpora@jobbie.sk</a>. <a href="${escapeHtml(params.termsUrl)}" style="color:#22c55e;text-decoration:none;">Obchodné podmienky</a>.`,

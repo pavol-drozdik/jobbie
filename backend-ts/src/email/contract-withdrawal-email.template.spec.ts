@@ -26,9 +26,11 @@ describe('contract-withdrawal-email.template', () => {
     expect(html).toContain('linear-gradient(155deg,#15803d 0%,#22c55e 100%)');
     expect(html).toContain('https://jobbie.sk/jobbielogowhite.svg');
     expect(html).toContain('Potvrdenie <span style="color:#22c55e;">žiadosti</span>');
-    expect(html).toContain('Ján Novák');
+    // Unverified recipient: free text is never echoed (anti-phishing), structured fields are.
+    expect(html).not.toContain('Ján Novák');
+    expect(html).not.toContain('Chcem vrátiť nevyužité kredity');
+    expect(html).toContain('doplňujúci text prijatý');
     expect(html).toContain('INV-123');
-    expect(html).toContain('Chcem vrátiť nevyužité kredity');
     expect(html).toContain('9. 7. 2026, 20:15:30');
     expect(html).toContain('/vseobecne-podmienky');
   });

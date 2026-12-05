@@ -89,7 +89,7 @@ Deep conventions: [database-schema-conventions.md](./database-schema-conventions
 | `subscription_plans` | Monthly plans (+ `max_active_jobs`, `monthly_credits`) |
 | `subscription_period_credit_grants` | Idempotent monthly grant log |
 | `stripe_credit_fulfillments` | PK `payment_intent_id` — double-grant prevention |
-| `billing_invoice_email_dispatches` | PK `stripe_invoice_id` — idempotent paid faktúra SMTP send |
+| `billing_invoice_email_dispatches` | PK `stripe_invoice_id`, `status` (`sending`/`sent`), `claimed_at` — idempotent paid faktúra SMTP send; stale `sending` claims re-claimable after 15 min |
 | `stripe_webhook_events`, `stripe_financial_events` | Webhook processing and refunds |
 | `cv_contact_unlocks` | Employer paid unlock per CV |
 | `banner_ads` | Banner placements |

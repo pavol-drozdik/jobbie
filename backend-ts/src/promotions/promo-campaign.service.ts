@@ -240,17 +240,43 @@ export class PromoCampaignService {
       .single();
     if (error) throw new ServiceUnavailableException(error.message);
     let campaign = data as PromoCampaignRow;
-    if (campaign.reward_type === 'subscription_discount') {
+    // Re-create the Stripe coupon only when the discount itself changed (or none exists):
+    // name/enabled/date edits must not churn coupons in use by live checkouts.
+    const discountChanged =
+      dto.discount_kind != null ||
+      dto.reward_percent != null ||
+      dto.reward_amount_cents != null ||
+      dto.subscription_discount_duration != null ||
+      dto.subscription_discount_duration_months != null ||
+      (dto.reward_type != null && dto.reward_type !== existing.reward_type);
+    if (
+      campaign.reward_type === 'subscription_discount' &&
+      (discountChanged || !campaign.stripe_coupon_id)
+    ) {
+      const oldCouponId = campaign.stripe_coupon_id;
       const couponId = await this.stripeCoupons.syncCouponForCampaign(campaign);
-      if (couponId && couponId !== campaign.stripe_coupon_id) {
-        const { data: updated } = await this.supabase
+      if (couponId && couponId !== oldCouponId) {
+        const { data: updated, error: couponErr } = await this.supabase
           .getClient()
           .from('promo_campaigns')
           .update({ stripe_coupon_id: couponId })
           .eq('id', campaign.id)
           .select('*')
           .single();
-        campaign = (updated ?? campaign) as PromoCampaignRow;
+        if (couponErr) {
+          // Old coupon stays valid and referenced; the new one is orphaned but harmless.
+          this.logger.warn(
+            `Could not persist new coupon ${couponId} for campaign ${campaign.id}: ${couponErr.message}`,
+          );
+        } else {
+          campaign = (updated ?? campaign) as PromoCampaignRow;
+          if (oldCouponId) {
+            await this.stripeCoupons.deleteCouponForCampaign({
+              ...campaign,
+              stripe_coupon_id: oldCouponId,
+            });
+          }
+        }
       }
     }
     void this.audit.recordAuditEvent({
@@ -276,10 +302,30 @@ export class PromoCampaignService {
       const { data } = await this.supabase
         .getClient()
         .from('credit_packs')
-        .select('unit_amount')
+        .select('unit_amount, stripe_price_id')
         .eq('slug', input.packSlug)
         .maybeSingle();
-      return (data as { unit_amount?: number } | null)?.unit_amount;
+      const row = data as {
+        unit_amount?: number;
+        stripe_price_id?: string | null;
+      } | null;
+      // Checkout charges the Stripe price; preview the same number so the shown
+      // discount matches the charge even if the DB copy drifted.
+      const stripe = this.getStripeClient();
+      const priceId = row?.stripe_price_id?.trim();
+      if (stripe && priceId) {
+        try {
+          const price = await stripe.prices.retrieve(priceId);
+          if (typeof price.unit_amount === 'number' && price.unit_amount > 0) {
+            return price.unit_amount;
+          }
+        } catch (err) {
+          this.logger.warn(
+            `Promo preview: Stripe price ${priceId} unavailable, using DB amount: ${String(err)}`,
+          );
+        }
+      }
+      return row?.unit_amount;
     }
     if (input.context === 'subscription_checkout' && input.planSlug) {
       const { data } = await this.supabase
@@ -369,7 +415,7 @@ export class PromoCampaignService {
     const { data, error } = await this.supabase
       .getClient()
       .from('promo_campaign_redemptions')
-      .select('id')
+      .select('id, payment_intent_id, stripe_subscription_id')
       .eq('status', 'pending')
       .lt('created_at', cutoff)
       .limit(200);
@@ -378,7 +424,23 @@ export class PromoCampaignService {
       return 0;
     }
     let released = 0;
-    for (const row of (data ?? []) as { id: string }[]) {
+    for (const row of (data ?? []) as Array<{
+      id: string;
+      payment_intent_id: string | null;
+      stripe_subscription_id: string | null;
+    }>) {
+      // Age alone is not proof of abandonment: the payment may have succeeded while
+      // the client never called confirm. Ask Stripe before giving the code back.
+      const outcome = await this.resolveStaleRedemptionOutcome(row);
+      if (outcome === 'completed') {
+        try {
+          await this.completeRedemption(row.id, {});
+        } catch {
+          /* logged in completeRedemption; retried next run */
+        }
+        continue;
+      }
+      if (outcome !== 'abandoned') continue;
       const result = await this.releasePromoRedemption(row.id);
       if (result.ok) released += 1;
     }
@@ -386,6 +448,53 @@ export class PromoCampaignService {
       this.logger.log(`Released ${released} stale pending promo redemption(s).`);
     }
     return released;
+  }
+
+  /**
+   * `completed`: the payment/subscription behind the claim succeeded.
+   * `abandoned`: no payment was ever started, or Stripe says it can no longer succeed.
+   * `unknown`: still in flight or Stripe unreachable — keep the claim for now.
+   */
+  private async resolveStaleRedemptionOutcome(row: {
+    payment_intent_id: string | null;
+    stripe_subscription_id: string | null;
+  }): Promise<'completed' | 'abandoned' | 'unknown'> {
+    if (!row.payment_intent_id && !row.stripe_subscription_id) {
+      return 'abandoned';
+    }
+    const stripe = this.getStripeClient();
+    if (!stripe) return 'unknown';
+    try {
+      if (row.stripe_subscription_id) {
+        const sub = await stripe.subscriptions.retrieve(
+          row.stripe_subscription_id,
+        );
+        if (
+          sub.status === 'active' ||
+          sub.status === 'trialing' ||
+          sub.status === 'past_due'
+        ) {
+          return 'completed';
+        }
+        if (sub.status === 'incomplete_expired' || sub.status === 'canceled') {
+          return 'abandoned';
+        }
+        return 'unknown';
+      }
+      const pi = await stripe.paymentIntents.retrieve(row.payment_intent_id!);
+      if (pi.status === 'succeeded') return 'completed';
+      if (pi.status === 'canceled' || pi.status === 'requires_payment_method') {
+        return 'abandoned';
+      }
+      return 'unknown';
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'resource_missing') return 'abandoned';
+      this.logger.warn(
+        `resolveStaleRedemptionOutcome: Stripe lookup failed: ${String(err)}`,
+      );
+      return 'unknown';
+    }
   }
 
   private async filterRedeemableCampaigns(
@@ -574,6 +683,53 @@ export class PromoCampaignService {
       );
     }
     const campaign = validation.campaign;
+    // Resolve the discount BEFORE claiming: a claim consumes the user's single use
+    // (and a pool code), so nothing that can fail may run between claim and return.
+    let discountedCents: number | undefined;
+    let stripeCouponId: string | null | undefined;
+    if (context === 'credit_checkout') {
+      if (
+        target.originalCents == null ||
+        campaign.reward_type !== 'credit_pack_discount'
+      ) {
+        throw new BadRequestException(
+          'Tento promo kód nie je možné uplatniť na nákup kreditov.',
+        );
+      }
+      discountedCents = this.buildPreviewForCampaign(
+        target.originalCents,
+        campaign,
+      ).discounted_cents;
+      if (discountedCents < 1) {
+        throw new BadRequestException('Zľavnená suma musí byť aspoň 1 cent.');
+      }
+    }
+    if (context === 'subscription_checkout') {
+      stripeCouponId = campaign.stripe_coupon_id;
+      if (!stripeCouponId) {
+        stripeCouponId =
+          await this.stripeCoupons.syncCouponForCampaign(campaign);
+        if (stripeCouponId) {
+          const { error: couponSaveErr } = await this.supabase
+            .getClient()
+            .from('promo_campaigns')
+            .update({ stripe_coupon_id: stripeCouponId })
+            .eq('id', campaign.id);
+          if (couponSaveErr) {
+            this.logger.warn(
+              `Could not persist stripe_coupon_id for campaign ${campaign.id}: ${couponSaveErr.message}`,
+            );
+          }
+        }
+      }
+      if (!stripeCouponId) {
+        // Without a coupon the subscription would be created at full price while the
+        // code is consumed — refuse instead.
+        throw new BadRequestException(
+          'Promo kód momentálne nie je možné uplatniť. Skúste to neskôr.',
+        );
+      }
+    }
     const resolution = code ? await this.resolveCodeEntry(code) : null;
     const claim = await this.claimRedemption(
       userId,
@@ -593,30 +749,8 @@ export class PromoCampaignService {
       campaign,
       redemptionId: claim.redemptionId,
     };
-    if (
-      context === 'credit_checkout' &&
-      target.originalCents != null &&
-      campaign.reward_type === 'credit_pack_discount'
-    ) {
-      result.discountedCents = this.buildPreviewForCampaign(
-        target.originalCents,
-        campaign,
-      ).discounted_cents;
-    }
-    if (context === 'subscription_checkout') {
-      let couponId = campaign.stripe_coupon_id;
-      if (!couponId) {
-        couponId = await this.stripeCoupons.syncCouponForCampaign(campaign);
-        if (couponId) {
-          await this.supabase
-            .getClient()
-            .from('promo_campaigns')
-            .update({ stripe_coupon_id: couponId })
-            .eq('id', campaign.id);
-        }
-      }
-      result.stripeCouponId = couponId;
-    }
+    if (discountedCents !== undefined) result.discountedCents = discountedCents;
+    if (stripeCouponId !== undefined) result.stripeCouponId = stripeCouponId;
     return result;
   }
 
@@ -732,7 +866,9 @@ export class PromoCampaignService {
       stripe_subscription_id?: string;
     },
   ): Promise<void> {
-    await this.supabase
+    // Only a pending claim can complete: a cancelled one already gave back its cap slot
+    // and pool code, and completing twice would overwrite completed_at.
+    const { error } = await this.supabase
       .getClient()
       .from('promo_campaign_redemptions')
       .update({
@@ -740,7 +876,16 @@ export class PromoCampaignService {
         status: 'completed',
         completed_at: new Date().toISOString(),
       })
-      .eq('id', redemptionId);
+      .eq('id', redemptionId)
+      .eq('status', 'pending');
+    if (error) {
+      this.logger.warn(
+        `completeRedemption ${redemptionId} failed: ${error.message}`,
+      );
+      throw new ServiceUnavailableException(
+        'Promo uplatnenie sa nepodarilo uložiť.',
+      );
+    }
   }
 
   async attachPaymentIntentToRedemption(
@@ -771,6 +916,20 @@ export class PromoCampaignService {
       .eq('payment_intent_id', paymentIntentId)
       .maybeSingle();
     return (data as PromoRedemptionRow | null) ?? null;
+  }
+
+  async isRedemptionOwnedBy(
+    redemptionId: string,
+    userId: string,
+  ): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .getClient()
+      .from('promo_campaign_redemptions')
+      .select('user_id')
+      .eq('id', redemptionId)
+      .maybeSingle();
+    if (error) throw new ServiceUnavailableException(error.message);
+    return (data as { user_id?: string } | null)?.user_id === userId;
   }
 
   async validateDiscountedCreditPayment(

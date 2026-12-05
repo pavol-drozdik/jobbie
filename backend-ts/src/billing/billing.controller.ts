@@ -51,7 +51,6 @@ export class BillingController {
   /** Auth: GlobalAuthGuard (BFF cookies + Bearer). */
   @Get('account')
   async getAccount(@CurrentUserDecorator() user: CurrentUser) {
-    await this.billingPurchaseAuth.assertBillingPurchaseAccessForUser(user.id);
     await this.stripe.reconcileUserSubscription(user.id);
 
     const balance = await this.credits.getBalance(user.id);
@@ -123,7 +122,6 @@ export class BillingController {
     @Query('limit') limitRaw?: string,
     @Query('cursor') cursor?: string,
   ) {
-    await this.billingPurchaseAuth.assertBillingPurchaseAccessForUser(user.id);
     const allowed = ['all', 'purchases', 'spending', 'grants', 'adjustments'] as const;
     const f = allowed.includes(filter as (typeof allowed)[number])
       ? (filter as (typeof allowed)[number])
@@ -155,7 +153,6 @@ export class BillingController {
       registration_number?: string | null;
     },
   ) {
-    await this.billingPurchaseAuth.assertBillingPurchaseAccessForUser(user.id);
     const update: Record<string, unknown> = {};
     if (body.billing_details && typeof body.billing_details === 'object') {
       const { data: row } = await this.supabase

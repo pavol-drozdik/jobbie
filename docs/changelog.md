@@ -1,4 +1,38 @@
-﻿## 2026-12-05 — Landing hero behind header + more vertical whitespace
+﻿## 2026-12-05 — Backend bug sweep (billing, promos, auth, invoices)
+
+**Migrations (apply on staging/prod):** `20261205120000_free_grant_period_unique.sql`, `20261205130000_promo_claim_ignore_cancelled.sql`, `20261205140000_billing_invoice_email_dispatch_status.sql`.
+
+Payments / credits:
+- **Credit fulfillment** is resumable: a claimed-but-incomplete fulfillment (crash between claim and grant) is retried instead of being reported as done; ledger lookup also matches `ref_type/ref_id`. `CreditsService` audit payload carries `ref_type`/`ref_id`.
+- **Pack/amount validation** checks pack credits on both promo and plain paths, compares against the stored discounted amount, and turns transient Stripe price errors into a retryable webhook failure (was: silently rejecting a paid PI).
+- **SK faktúra for credits:** removed the dead `PaymentIntent.invoice` dependency (gone in API `2026-05-27.dahlia`); tax-less fallback only on genuine Stripe Tax errors; non-draft invoices are reused, not re-finalized.
+- **Free monthly grants:** DB unique index stops duplicate grants from concurrent cron + `/profiles/me`; a lost race is treated as already granted (no duplicate notification); one failing user no longer aborts the cron; `/profiles/me` check memoized per user-month.
+- **`confirm-credits`:** bounded polling (4×), throttled 20/min; webhooks no longer sleep-poll processing PIs.
+- **Purchase gate** removed from read-only / post-purchase endpoints (billing account, ledger, invoices, payment method, cancel/resume, confirm) so restricted users can still see and manage what they already bought.
+- Fire-and-forget invoice emails and first-publish promo calls now have `.catch`; a global `unhandledRejection` handler logs instead of crashing the API.
+
+Promotions:
+- Promo claim happens after billing checks and coupon resolution; released if PI/subscription creation fails; completed on fulfillment / subscription activation. Promo code without `pack_slug`/`plan_slug` → 400.
+- Redemption ownership verified at fulfillment; `claim_promo_campaign_redemption` ignores `cancelled` rows (abandoned checkouts can retry).
+- Stale-pending sweeper asks Stripe: completes succeeded payments, releases only truly abandoned ones.
+- Admin campaign edits re-create the Stripe coupon only when the discount changed; new coupon saved before the old is deleted. Validate preview uses the Stripe price.
+
+Invoices / email:
+- `Dátum dodania` no longer stored in the customer's default custom fields (renewals printed the first purchase date); set per invoice. Dates formatted in `Europe/Bratislava` (late-evening UTC payments showed the previous day).
+- Company/individual switch clears stale `registration_number`/`tax_id`/`vat_id` in Stripe customer metadata; in-app invoice detail no longer injects current profile tax IDs into old invoices.
+- Invoice email dispatch: `sending` → `sent` status, 15 min stale takeover, 20 s PDF fetch timeout.
+- Removed `expand: ['lines']` (not expandable; Stripe rejected the call).
+
+Auth / privacy / security:
+- Removed `POST /api/auth/security/signup-email-status` (account enumeration); PWA relies on Supabase `identities` for duplicates.
+- Login lockout scoped to the IP that produced the failures (no lockout DoS of a victim).
+- Contract withdrawal: confirmation emails capped at 3 per address per 24 h (429); email no longer echoes name / free text, invoice number only if well-formed (no spoofed content via our SMTP).
+- CORS no-Origin bypass for SSR prefixes limited to GET/HEAD.
+- Permanent account deletion marks the profile closed and bans the auth user **before** destructive steps, so a failed final delete can't leave a half-wiped but usable account.
+
+Docs: `auth-security.md`, `payments-credits.md`, `stripe-invoice-emails.md`, `stripe-invoice-sk-vat.md`, `database.md`.
+
+## 2026-12-05 — Landing hero behind header + more vertical whitespace
 
 - **pages/index.vue + HomeHeroSection:** landing page uses `layoutMainFlushTop`; lime hero now runs up behind the fixed header pill (top border removed, `.home-hero-inner` offsets content by header height + extra space). Promo-credits banner moved below the hero.
 - **Vertical spacing round 2 (no horizontal changes):** home sections `mt-28 marketing:mt-[180px]`, larger heading/content gaps, trust strip, pink jobs band, CTA, app-download band, blog/FAQ/newsletter; footer top margin/padding; `main` offset under header `+1.5rem`; catalog filter hero padding/margins and card grid `gap-y-*`; detail page top/bottom padding; settings/dashboard shells, section cards, toggle rows; wizard form padding, grid row gap and footer.

@@ -202,9 +202,15 @@ Eligibility flags combine with **AND**: `require_new_account` (+ `new_account_ma
 | `POST /api/promotions/validate` | Optional session | `{ valid, preview?, reasons? }` — checkout preview (`percent_off`, `amount_off_cents`, `duration_label` for subscriptions); `reasons` whitelisted only (no cap leakage) |
 | `POST /api/promotions/redeem` | Session | Free-credit claim for `signup` / `first_publish` contexts |
 
-Credit checkout: optional `promo_code` on `POST /api/payments/create-payment-intent-credits`; PI amount discounted server-side; fulfillment validates discounted amount against redemption row.
+Credit checkout: optional `promo_code` on `POST /api/payments/create-payment-intent-credits` (requires `pack_slug`); PI amount discounted server-side and stored in PI metadata `promo_discounted_amount_cents`; fulfillment checks the PI amount against that value **and** that the redemption belongs to the paying user. The redemption is claimed only after billing checks pass and is released if PI creation fails; it is completed on fulfillment (including a resumed fulfillment).
 
-Subscription checkout: optional `promo_code` on `POST /api/payments/create-payment-intent-subscription`; Stripe coupon applied on subscription create.
+Subscription checkout: optional `promo_code` on `POST /api/payments/create-payment-intent-subscription` (requires `plan_slug`); the coupon is resolved before the claim and before the old subscription is cancelled; the claim is released if subscription creation fails and completed on `customer.subscription.created/updated` (active/trialing).
+
+Stale `pending` redemptions are released only when Stripe confirms the checkout was abandoned (PI canceled / `requires_payment_method`, subscription `incomplete_expired` / canceled, or object missing); succeeded payments are completed instead, unknown states are left alone. Admin edits re-create the Stripe coupon only when discount fields change; the new coupon is saved before the old one is deleted. `POST /api/promotions/validate` previews against the Stripe price that checkout charges.
+
+Credit fulfillment is resumable: a claimed-but-incomplete `stripe_credit_fulfillments` row is retried (ledger checked by `payment_intent_id` or `ref_type/ref_id`) instead of being treated as done. Webhooks look at the PI once; `confirm-credits` polls briefly (4×750 ms) and is throttled to 20/min.
+
+Free-plan monthly grants are idempotent in the DB (partial unique index `uq_credit_ledger_free_period_grant`); `GET /profiles/me` memoizes the check per user-month in-process, `activate-free-plan` bypasses the memo.
 
 First publish: after job/ad activate, `PromoCampaignService.tryAutoGrantOnFirstPublish` auto-grants eligible `free_credits` campaigns.
 

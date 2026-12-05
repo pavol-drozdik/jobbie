@@ -132,7 +132,7 @@ describe('PaymentsController subscription credit ensure', () => {
       plan_id: 'plan-free',
     });
     expect(result).toEqual({ ok: true });
-    expect(ensureFree).toHaveBeenCalledWith('user-1');
+    expect(ensureFree).toHaveBeenCalledWith('user-1', { bypassCache: true });
   });
 
   it('confirm-subscription still succeeds when credit grant is pending', async () => {

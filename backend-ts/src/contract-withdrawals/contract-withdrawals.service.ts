@@ -1,4 +1,6 @@
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -16,6 +18,10 @@ import { EmailService } from '../email/email.service';
 import { escapeHtml } from '../email/transactional-email.template';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ContractWithdrawalDto } from './contract-withdrawal.dto';
+
+/** At most this many confirmations to one address per window (public, unverified form). */
+const MAX_CONFIRMATIONS_PER_WINDOW = 3;
+const CONFIRMATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const PRODUCT_LABELS: Record<string, string> = {
   subscription: 'Predplatné',
@@ -65,6 +71,24 @@ export class ContractWithdrawalsService {
     const submittedAtLabel = formatContractWithdrawalSubmittedAt(submittedAt);
     const purchaseDateLabel = formatContractWithdrawalPurchaseDate(purchaseDate);
     const appOrigin = resolvePublicAppOrigin(this.config);
+
+    // Per-recipient cap: the confirmation goes to an unverified address, so limit how
+    // often one address can be mailed regardless of how many IPs submit for it.
+    const sinceIso = new Date(
+      submittedAt.getTime() - CONFIRMATION_WINDOW_MS,
+    ).toISOString();
+    const { count: recentCount, error: recentErr } = await this.supabase
+      .getClient()
+      .from('contract_withdrawals')
+      .select('id', { count: 'exact', head: true })
+      .eq('email', emailNorm)
+      .gte('submitted_at', sinceIso);
+    if (!recentErr && (recentCount ?? 0) >= MAX_CONFIRMATIONS_PER_WINDOW) {
+      throw new HttpException(
+        'Pre túto e-mailovú adresu sme už dnes prijali viacero žiadostí. Skúste neskôr alebo napíšte na podpora@jobbie.sk.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
 
     const { data: inserted, error: insertError } = await this.supabase
       .getClient()

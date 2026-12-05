@@ -108,21 +108,8 @@ export function useRegistrationSignUp() {
       if (trimmedCaptcha) {
         signUpOptions.captchaToken = trimmedCaptcha
       }
-      const emailStatusRes = await api<{ available?: boolean }>(
-        '/api/auth/security/signup-email-status',
-        {
-          method: 'POST',
-          body: {
-            email: effectiveCredentials.email,
-          },
-          skipSessionExpiry: true,
-        },
-      )
-      if (emailStatusRes.status === 200 && emailStatusRes.data?.available === false) {
-        const msg = S.authSignupEmailTaken
-        error.value = msg
-        return { ok: false, error: msg }
-      }
+      // Duplicate emails are detected from the signUp response below (identities = []),
+      // which sits behind the captcha — no separate pre-check that could enumerate accounts.
       const { data: signUpData, error: e } = await supabase.auth.signUp({
         email: effectiveCredentials.email,
         password: effectiveCredentials.password,

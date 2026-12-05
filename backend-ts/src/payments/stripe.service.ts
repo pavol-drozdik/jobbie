@@ -59,9 +59,9 @@ import {
 } from './stripe-catalog-prices';
 import {
   buildSkInvoiceFooter,
+  resolveCustomerDefaultInvoiceCustomFieldsSk,
+  withInvoiceDeliveryDate,
   SK_INVOICE_CF_SUPPLIER,
-  mergeBuyerTaxIdsIntoCustomFields,
-  buyerTaxIdsPresentInCustomFields,
   buildSkInvoicePaymentSettings,
   buildSkInvoiceRendering,
   buildSkCardPaymentIntentTypes,
@@ -162,6 +162,21 @@ const STRIPE_CUSTOMER_REQUIRED_MSG =
   'Platobné údaje nie sú dostupné. Najprv dokončite platbu (kredity alebo predplatné).';
 
 // SECURITY: Never trust client credit amounts — validate PI against credit_packs before grant_credits.
+/** Stripe errors that mean automatic tax could not be computed for this customer. */
+function isStripeTaxCalculationError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null;
+  const code = e?.code ?? '';
+  if (
+    code === 'customer_tax_location_invalid' ||
+    code === 'stripe_tax_inactive' ||
+    code === 'taxes_calculation_failed' ||
+    code === 'invalid_tax_location'
+  ) {
+    return true;
+  }
+  return /tax/i.test(e?.message ?? '');
+}
+
 @Injectable()
 export class StripeService {
   private readonly logger = new Logger(StripeService.name);
@@ -590,7 +605,13 @@ export class StripeService {
    * (attachPayment or paid_out_of_band). Legacy invoice-backed PIs keep their Stripe invoice.
    */
   private dispatchPaidInvoiceEmail(invoiceId: string): void {
-    void this.billingInvoiceEmail.sendPaidInvoiceEmailIfNeeded(invoiceId);
+    void this.billingInvoiceEmail
+      .sendPaidInvoiceEmailIfNeeded(invoiceId)
+      .catch((err: unknown) =>
+        this.logger.warn(
+          `sendPaidInvoiceEmailIfNeeded failed for ${invoiceId}: ${String(err)}`,
+        ),
+      );
   }
 
   /**
@@ -604,9 +625,21 @@ export class StripeService {
     const stripe = this.getStripe();
     const maxAttempts = 5;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const pi = await stripe.paymentIntents.retrieve(paymentIntentId, {
-        expand: ['invoice'],
-      });
+      // PaymentIntent.invoice no longer exists on this API version (basil+), so it
+      // cannot be expanded; the winning run records metadata.invoice_id instead.
+      let pi: PaymentIntent;
+      try {
+        pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+      } catch (err) {
+        this.logger.warn(
+          `ensureCreditPaymentInvoice retrieve attempt ${attempt} for PI ${paymentIntentId} failed: ${String(err)}`,
+        );
+        if (attempt < maxAttempts - 1) {
+          await this.delayMs(750);
+          continue;
+        }
+        return null;
+      }
       const merged: Record<string, string> = { ...(pi.metadata ?? {}) };
       if (merged.type !== 'credits') {
         return null;
@@ -658,13 +691,6 @@ export class StripeService {
     pi: PaymentIntent,
     metadata: Record<string, string>,
   ): Promise<string | null> {
-    const invoiceRef = (pi as PaymentIntent & { invoice?: string | { id?: string } | null })
-      .invoice;
-    if (invoiceRef) {
-      return typeof invoiceRef === 'string'
-        ? invoiceRef
-        : invoiceRef.id ?? null;
-    }
     const existingInvoiceId = metadata.invoice_id?.trim();
     if (existingInvoiceId) {
       return existingInvoiceId;
@@ -824,6 +850,13 @@ export class StripeService {
           ? { idempotencyKey: `${idempotencyKey}:inv${idemSuffix}` }
           : undefined,
       );
+      // An idempotent replay returns the invoice a concurrent/earlier run already
+      // finalized — reuse it instead of failing on "already finalized".
+      if (invoice.status && invoice.status !== 'draft') {
+        return stripe.invoices.retrieve(invoice.id, {
+          expand: ['payments.data.payment.payment_intent'],
+        });
+      }
       if (options?.lineItem) {
         await stripe.invoiceItems.create(
           {
@@ -847,7 +880,9 @@ export class StripeService {
     try {
       return await buildAndFinalize(base, '');
     } catch (err) {
-      if (!base.automatic_tax?.enabled) {
+      // Only a tax-calculation failure justifies a second, tax-less invoice; any other
+      // error (finalize race, network) would otherwise produce a duplicate faktúra.
+      if (!base.automatic_tax?.enabled || !isStripeTaxCalculationError(err)) {
         throw err;
       }
       this.logger.warn(
@@ -877,7 +912,7 @@ export class StripeService {
     if (needsReload) {
       try {
         full = await stripe.invoices.retrieve(invoice.id, {
-          expand: ['lines', 'parent.subscription_details.subscription'],
+          expand: ['parent.subscription_details.subscription'],
         });
       } catch (err) {
         this.logger.warn(
@@ -903,7 +938,7 @@ export class StripeService {
     let invoice: Invoice;
     try {
       invoice = await stripe.invoices.retrieve(invoiceId, {
-        expand: ['lines', 'parent.subscription_details.subscription'],
+        expand: ['parent.subscription_details.subscription'],
       });
     } catch (err) {
       this.logger.warn(
@@ -971,6 +1006,16 @@ export class StripeService {
           `Could not load customer ${customerId} for invoice ${invoice.id} custom_fields: ${String(err)}`,
         );
       }
+    }
+    if (customFields === undefined) {
+      // Customer unavailable: keep the copied supplier/buyer fields but never let a
+      // stale delivery date (from older customer defaults) reach this invoice.
+      customFields = withInvoiceDeliveryDate(
+        invoice.custom_fields as Array<{ name: string; value: string }> | null,
+        invoice.status_transitions?.finalized_at ??
+          invoice.created ??
+          Math.floor(Date.now() / 1000),
+      );
     }
 
     const footer = buildSkInvoiceFooter(this.config);
@@ -1285,29 +1330,15 @@ export class StripeService {
       throw new ServiceUnavailableException('Invalid price amount');
     }
 
-    let chargeAmount = amount;
-    let promoMeta: Record<string, string> = {};
-    if (options?.promoCode?.trim() && options.packSlug) {
-      const promo = await this.promoCampaigns.prepareCheckoutPromo(
-        userId,
-        'credit_checkout',
-        options.promoCode,
-        { packSlug: options.packSlug, originalCents: amount },
+    if (options?.promoCode?.trim() && !options.packSlug) {
+      // Never accept a code and silently charge full price.
+      throw new BadRequestException(
+        'Promo kód nie je možné uplatniť na tento balík kreditov.',
       );
-      if (promo.discountedCents != null) {
-        chargeAmount = promo.discountedCents;
-        promoMeta = {
-          promo_campaign_id: promo.campaign.id,
-          promo_redemption_id: promo.redemptionId,
-          promo_original_amount_cents: String(amount),
-          promo_discount_percent: String(promo.campaign.reward_percent ?? 0),
-        };
-      }
-    }
-    if (chargeAmount < 1) {
-      throw new BadRequestException('Zľavnená suma musí byť aspoň 1 cent.');
     }
 
+    // All checks that can reject the checkout run BEFORE the promo claim, which
+    // consumes the user's single use of the code.
     const profileCtx = await this.loadProfileBillingContext(userId);
     const effectiveBilling = this.mergeBillingWithProfile(
       userId,
@@ -1339,44 +1370,76 @@ export class StripeService {
       this.isCreditPackOpenInvoice(inv),
     );
 
-    const metadata = {
-      ...this.creditCheckoutMetadata(
+    let chargeAmount = amount;
+    let promoMeta: Record<string, string> = {};
+    if (options?.promoCode?.trim() && options.packSlug) {
+      const promo = await this.promoCampaigns.prepareCheckoutPromo(
         userId,
-        priceId,
-        creditsAmount,
-        effectiveBilling,
-      ),
-      ...promoMeta,
-    };
-
-    const pi = await stripe.paymentIntents.create({
-      amount: chargeAmount,
-      currency,
-      customer: customerId,
-      metadata,
-      receipt_email: customerEmail,
-      description: SK_INVOICE_CREDIT_LINE_DESCRIPTION,
-      payment_method_types: buildSkCardPaymentIntentTypes(),
-      // `tax_id_collection` is not a valid PaymentIntent parameter (Checkout
-      // Session only) — Stripe rejects it with 400. Tax IDs are collected on
-      // the customer via applyCheckoutBillingDetails / ensureStripeCustomer.
-    });
-    const secret = pi.client_secret?.trim();
-    if (!secret) {
-      throw new ServiceUnavailableException(
-        'Nepodarilo sa vytvoriť platobný formulár pre kredity.',
+        'credit_checkout',
+        options.promoCode,
+        { packSlug: options.packSlug, originalCents: amount },
       );
+      chargeAmount = promo.discountedCents ?? amount;
+      promoMeta = {
+        promo_campaign_id: promo.campaign.id,
+        promo_redemption_id: promo.redemptionId,
+        promo_original_amount_cents: String(amount),
+        promo_discounted_amount_cents: String(chargeAmount),
+        promo_discount_percent: String(promo.campaign.reward_percent ?? 0),
+      };
     }
     const promoRedemptionId = promoMeta.promo_redemption_id;
-    if (promoRedemptionId) {
-      await this.promoCampaigns.attachPaymentIntentToRedemption(
-        promoRedemptionId,
-        pi.id,
-        {
-          percent_applied: Number(promoMeta.promo_discount_percent) || undefined,
-          target_slug: options?.packSlug,
-        },
-      );
+
+    let pi: PaymentIntent;
+    let secret: string | undefined;
+    try {
+      if (chargeAmount < 1) {
+        throw new BadRequestException('Zľavnená suma musí byť aspoň 1 cent.');
+      }
+      const metadata = {
+        ...this.creditCheckoutMetadata(
+          userId,
+          priceId,
+          creditsAmount,
+          effectiveBilling,
+        ),
+        ...promoMeta,
+      };
+
+      pi = await stripe.paymentIntents.create({
+        amount: chargeAmount,
+        currency,
+        customer: customerId,
+        metadata,
+        receipt_email: customerEmail,
+        description: SK_INVOICE_CREDIT_LINE_DESCRIPTION,
+        payment_method_types: buildSkCardPaymentIntentTypes(),
+        // `tax_id_collection` is not a valid PaymentIntent parameter (Checkout
+        // Session only) — Stripe rejects it with 400. Tax IDs are collected on
+        // the customer via applyCheckoutBillingDetails / ensureStripeCustomer.
+      });
+      secret = pi.client_secret?.trim();
+      if (!secret) {
+        throw new ServiceUnavailableException(
+          'Nepodarilo sa vytvoriť platobný formulár pre kredity.',
+        );
+      }
+      if (promoRedemptionId) {
+        await this.promoCampaigns.attachPaymentIntentToRedemption(
+          promoRedemptionId,
+          pi.id,
+          {
+            percent_applied:
+              Number(promoMeta.promo_discount_percent) || undefined,
+            target_slug: options?.packSlug,
+          },
+        );
+      }
+    } catch (err) {
+      if (promoRedemptionId) {
+        await this.releasePromoClaimQuietly(promoRedemptionId);
+      }
+      throw err;
     }
     return this.paymentIntentResponseFromStripe(pi, secret);
   }
@@ -1621,7 +1684,10 @@ export class StripeService {
       : {};
     const invoiceSettingsFields = {
       invoice_settings: {
-        custom_fields: resolveInvoiceCustomFieldsSk(details, this.config),
+        custom_fields: resolveCustomerDefaultInvoiceCustomFieldsSk(
+          details,
+          this.config,
+        ),
         // Default footer on Billing invoices (trial €0 may finalize before draft update).
         footer: this.skSubscriptionInvoiceFooterBase(),
       },
@@ -1629,12 +1695,12 @@ export class StripeService {
 
     if (purchaserType === 'company' && companyName) {
       metadata.company_name = companyName;
-      const ico = details.registration_number?.trim();
-      if (ico) metadata.registration_number = ico.slice(0, 500);
-      const dic = details.tax_id?.trim();
-      if (dic) metadata.tax_id = dic.slice(0, 500);
-      const vat = details.vat_id?.trim();
-      if (vat) metadata.vat_id = vat.slice(0, 500);
+      // Stripe merges customer metadata, so a cleared ID must be sent as '' to delete it;
+      // otherwise renewal invoices keep printing a tax ID the buyer no longer has.
+      metadata.registration_number =
+        details.registration_number?.trim().slice(0, 500) ?? '';
+      metadata.tax_id = details.tax_id?.trim().slice(0, 500) ?? '';
+      metadata.vat_id = details.vat_id?.trim().slice(0, 500) ?? '';
       await stripe.customers.update(customerId, {
         name: companyName,
         metadata,
@@ -1645,6 +1711,11 @@ export class StripeService {
       });
     } else {
       const personName = details.company_name?.trim();
+      // Switched to buying as an individual: drop company identifiers from the customer.
+      metadata.company_name = '';
+      metadata.registration_number = '';
+      metadata.tax_id = '';
+      metadata.vat_id = '';
       await stripe.customers.update(customerId, {
         name: personName || undefined,
         metadata,
@@ -1982,149 +2053,202 @@ export class StripeService {
       effectiveBilling.purchaser_type,
     );
 
-    try {
-      await this.cancelUserSubscriptionImmediately(userId);
-    } catch (err) {
-      this.logger.warn(
-        `Could not cancel prior subscription for ${userId}: ${String(err)}`,
+    if (options?.promoCode?.trim() && !options.planSlug) {
+      throw new BadRequestException(
+        'Promo kód nie je možné uplatniť na tento plán.',
       );
     }
-
-    const incomplete = await stripe.subscriptions.list({
-      customer: customerId,
-      status: 'incomplete',
-      limit: 10,
-    });
-    for (const sub of incomplete.data) {
-      await this.voidSubscriptionOpenInvoice(sub.id);
-      try {
-        await stripe.subscriptions.cancel(sub.id);
-      } catch (err) {
-        if (!this.isStripeSubscriptionMissing(err)) {
-          this.logger.warn(
-            `Could not cancel incomplete subscription ${sub.id}: ${String(err)}`,
-          );
-        }
-      }
-    }
-
-    const subscriptionParams: SubscriptionCreateParams = {
-      customer: customerId,
-      items: [{ price: stripePriceId }],
-      collection_method: 'charge_automatically',
-      payment_behavior: 'default_incomplete',
-      payment_settings: {
-        save_default_payment_method: 'on_subscription',
-        payment_method_types: ['card'],
-      },
-      expand: ['latest_invoice', 'pending_setup_intent'],
-      metadata: {
-        user_id: userId,
-        plan_id: planId,
-        type: 'subscription',
-      },
-    };
-    let promoRedemptionId: string | undefined;
+    // Validate + claim the promo BEFORE touching the current subscription: an invalid
+    // code must fail while the user still has their existing paid plan.
+    let promo: Awaited<
+      ReturnType<PromoCampaignService['prepareCheckoutPromo']>
+    > | null = null;
     if (options?.promoCode?.trim() && options.planSlug) {
-      const promo = await this.promoCampaigns.prepareCheckoutPromo(
+      promo = await this.promoCampaigns.prepareCheckoutPromo(
         userId,
         'subscription_checkout',
         options.promoCode,
         { planSlug: options.planSlug },
       );
-      if (promo.stripeCouponId) {
+    }
+    const promoRedemptionId: string | undefined = promo?.redemptionId;
+    let subscriptionCreated = false;
+    try {
+      try {
+        await this.cancelUserSubscriptionImmediately(userId);
+      } catch (err) {
+        this.logger.warn(
+          `Could not cancel prior subscription for ${userId}: ${String(err)}`,
+        );
+      }
+
+      const incomplete = await stripe.subscriptions.list({
+        customer: customerId,
+        status: 'incomplete',
+        limit: 10,
+      });
+      for (const sub of incomplete.data) {
+        await this.voidSubscriptionOpenInvoice(sub.id);
+        try {
+          await stripe.subscriptions.cancel(sub.id);
+        } catch (err) {
+          if (!this.isStripeSubscriptionMissing(err)) {
+            this.logger.warn(
+              `Could not cancel incomplete subscription ${sub.id}: ${String(err)}`,
+            );
+          }
+        }
+      }
+
+      const subscriptionParams: SubscriptionCreateParams = {
+        customer: customerId,
+        items: [{ price: stripePriceId }],
+        collection_method: 'charge_automatically',
+        payment_behavior: 'default_incomplete',
+        payment_settings: {
+          save_default_payment_method: 'on_subscription',
+          payment_method_types: ['card'],
+        },
+        expand: ['latest_invoice', 'pending_setup_intent'],
+        metadata: {
+          user_id: userId,
+          plan_id: planId,
+          type: 'subscription',
+        },
+      };
+      if (promo?.stripeCouponId) {
         subscriptionParams.discounts = [{ coupon: promo.stripeCouponId }];
         subscriptionParams.metadata = {
           ...subscriptionParams.metadata,
           promo_campaign_id: promo.campaign.id,
           promo_redemption_id: promo.redemptionId,
         };
-        promoRedemptionId = promo.redemptionId;
       }
-    }
-    const trialPeriodDays = await this.applyStripePriceTrialToSubscriptionCreate(
-      subscriptionParams,
-      userId,
-      stripePriceId,
-    );
-    if (isStripeAutomaticTaxEnabled(this.config)) {
-      subscriptionParams.automatic_tax = { enabled: true };
-    }
-    const accountTaxIds = getStripeAccountTaxIds(this.config);
-    if (accountTaxIds?.length) {
-      subscriptionParams.invoice_settings = {
-        ...(subscriptionParams.invoice_settings ?? {}),
-        account_tax_ids: accountTaxIds,
-      };
-    }
-    let subscription: Subscription;
-    try {
-      subscription = await stripe.subscriptions.create(subscriptionParams);
-    } catch (err) {
-      if (!subscriptionParams.automatic_tax?.enabled) {
-        throw err;
+      const trialPeriodDays = await this.applyStripePriceTrialToSubscriptionCreate(
+        subscriptionParams,
+        userId,
+        stripePriceId,
+      );
+      if (isStripeAutomaticTaxEnabled(this.config)) {
+        subscriptionParams.automatic_tax = { enabled: true };
       }
-      this.logger.warn(
-        `Stripe automatic_tax subscription create failed, retrying without tax: ${String(err)}`,
-      );
-      const { automatic_tax: _removed, ...retryParams } = subscriptionParams;
-      subscription = await stripe.subscriptions.create(retryParams);
-    }
+      const accountTaxIds = getStripeAccountTaxIds(this.config);
+      if (accountTaxIds?.length) {
+        subscriptionParams.invoice_settings = {
+          ...(subscriptionParams.invoice_settings ?? {}),
+          account_tax_ids: accountTaxIds,
+        };
+      }
+      let subscription: Subscription;
+      try {
+        subscription = await stripe.subscriptions.create(subscriptionParams);
+      } catch (err) {
+        if (
+          !subscriptionParams.automatic_tax?.enabled ||
+          !isStripeTaxCalculationError(err)
+        ) {
+          throw err;
+        }
+        this.logger.warn(
+          `Stripe automatic_tax subscription create failed, retrying without tax: ${String(err)}`,
+        );
+        const { automatic_tax: _removed, ...retryParams } = subscriptionParams;
+        subscription = await stripe.subscriptions.create(retryParams);
+      }
+      subscriptionCreated = true;
 
-    try {
-      await this.stampSkSubscriptionInvoiceFromSubscription(subscription);
-    } catch (err) {
-      this.logger.warn(
-        `stampSkSubscriptionInvoiceFromSubscription failed for ${subscription.id}: ${String(err)}`,
-      );
-    }
+      try {
+        await this.stampSkSubscriptionInvoiceFromSubscription(subscription);
+      } catch (err) {
+        this.logger.warn(
+          `stampSkSubscriptionInvoiceFromSubscription failed for ${subscription.id}: ${String(err)}`,
+        );
+      }
 
-    const { clientSecret, intentType, pi } =
-      await this.resolveSubscriptionPaymentClientSecret(subscription);
-    const setupRef = subscription.pending_setup_intent;
-    const setupId =
-      typeof setupRef === 'string'
-        ? setupRef
-        : setupRef && typeof setupRef === 'object' && 'id' in setupRef
-          ? String((setupRef as { id: string }).id)
-          : null;
-    if (setupId) {
-      await stripe.setupIntents.update(setupId, {
-        metadata: {
+      const { clientSecret, intentType, pi } =
+        await this.resolveSubscriptionPaymentClientSecret(subscription);
+      const setupRef = subscription.pending_setup_intent;
+      const setupId =
+        typeof setupRef === 'string'
+          ? setupRef
+          : setupRef && typeof setupRef === 'object' && 'id' in setupRef
+            ? String((setupRef as { id: string }).id)
+            : null;
+      if (setupId) {
+        await stripe.setupIntents.update(setupId, {
+          metadata: {
+            user_id: userId,
+            plan_id: planId,
+            type: 'subscription',
+            stripe_subscription_id: subscription.id,
+          },
+        });
+      }
+      if (pi?.id) {
+        const piExtras: Record<string, string> = {
           user_id: userId,
           plan_id: planId,
           type: 'subscription',
           stripe_subscription_id: subscription.id,
-        },
-      });
-    }
-    if (pi?.id) {
-      const piExtras: Record<string, string> = {
-        user_id: userId,
-        plan_id: planId,
-        type: 'subscription',
-        stripe_subscription_id: subscription.id,
-      };
-      if (promoRedemptionId) {
-        const subMeta = subscriptionParams.metadata as Record<string, string> | undefined;
-        if (subMeta?.promo_campaign_id) {
-          piExtras.promo_campaign_id = subMeta.promo_campaign_id;
+        };
+        if (promoRedemptionId) {
+          const subMeta = subscriptionParams.metadata as Record<string, string> | undefined;
+          if (subMeta?.promo_campaign_id) {
+            piExtras.promo_campaign_id = subMeta.promo_campaign_id;
+          }
+          piExtras.promo_redemption_id = promoRedemptionId;
         }
-        piExtras.promo_redemption_id = promoRedemptionId;
+        await this.attachInvoicePaymentIntentExtras(pi.id, customerEmail, piExtras);
       }
-      await this.attachInvoicePaymentIntentExtras(pi.id, customerEmail, piExtras);
+      if (promoRedemptionId) {
+        await this.supabaseService
+          .getClient()
+          .from('promo_campaign_redemptions')
+          .update({ stripe_subscription_id: subscription.id })
+          .eq('id', promoRedemptionId);
+      }
+      return this.paymentIntentResponseFromStripe(pi, clientSecret, {
+        intent_type: intentType,
+        trial_period_days: trialPeriodDays > 0 ? trialPeriodDays : undefined,
+      });
+    } catch (err) {
+      // No subscription carries the coupon → the claim must not stay consumed.
+      if (promoRedemptionId && !subscriptionCreated) {
+        await this.releasePromoClaimQuietly(promoRedemptionId);
+      }
+      throw err;
     }
-    if (promoRedemptionId) {
-      await this.supabaseService
-        .getClient()
-        .from('promo_campaign_redemptions')
-        .update({ stripe_subscription_id: subscription.id })
-        .eq('id', promoRedemptionId);
-    }
-    return this.paymentIntentResponseFromStripe(pi, clientSecret, {
-      intent_type: intentType,
-      trial_period_days: trialPeriodDays > 0 ? trialPeriodDays : undefined,
+  }
+
+  async completeSubscriptionPromoRedemption(
+    promoRedemptionId: string,
+    stripeSubscriptionId: string,
+  ): Promise<void> {
+    await this.promoCampaigns.completeRedemption(promoRedemptionId, {
+      stripe_subscription_id: stripeSubscriptionId,
     });
+  }
+
+  private async completePromoRedemptionForCreditPayment(
+    paymentIntentId: string,
+    metadata: Record<string, string>,
+  ): Promise<void> {
+    const promoRedemptionId = metadata.promo_redemption_id?.trim();
+    if (!promoRedemptionId) return;
+    await this.promoCampaigns.completeRedemption(promoRedemptionId, {
+      payment_intent_id: paymentIntentId,
+      percent_applied: Number(metadata.promo_discount_percent) || undefined,
+    });
+  }
+
+  private async releasePromoClaimQuietly(redemptionId: string): Promise<void> {
+    try {
+      await this.promoCampaigns.releasePromoRedemption(redemptionId);
+    } catch (err) {
+      this.logger.warn(
+        `Could not release promo redemption ${redemptionId}: ${String(err)}`,
+      );
+    }
   }
 
   async syncSubscriptionFromPaymentIntent(
@@ -2261,9 +2385,33 @@ export class StripeService {
     const amount = paymentIntentAmountCents(pi);
     if (amount < 1) return false;
     const metadata = (pi.metadata ?? {}) as Record<string, string>;
+    const priceId =
+      typeof metadata.price_id === 'string' ? metadata.price_id.trim() : null;
+    const packs = await this.listCreditPacks();
     const promoRedemptionId = metadata.promo_redemption_id?.trim();
     const originalAmount = Number(metadata.promo_original_amount_cents ?? 0);
     if (promoRedemptionId && originalAmount > 0 && metadata.user_id) {
+      // Credits must still match the pack that was bought, at the list price charged then.
+      if (priceId) {
+        const pack = packs.find((p) => p.price_id === priceId);
+        if (!pack || pack.credits !== expectedCredits) return false;
+        if ((await this.retrieveStripePriceAmount(priceId)) !== originalAmount) {
+          return false;
+        }
+      }
+      const storedDiscounted = Number(
+        metadata.promo_discounted_amount_cents ?? NaN,
+      );
+      if (Number.isFinite(storedDiscounted) && storedDiscounted > 0) {
+        // Amount fixed at PaymentIntent creation — later campaign edits must not
+        // invalidate a payment that was already made.
+        const owned = await this.promoCampaigns.isRedemptionOwnedBy(
+          promoRedemptionId,
+          metadata.user_id,
+        );
+        return owned && amount === storedDiscounted;
+      }
+      // Legacy PIs (created before the discounted amount was recorded).
       return this.promoCampaigns.validateDiscountedCreditPayment(
         pi.id,
         metadata.user_id,
@@ -2272,22 +2420,10 @@ export class StripeService {
         originalAmount,
       );
     }
-    const packs = await this.listCreditPacks();
-    const priceId =
-      typeof pi.metadata?.price_id === 'string'
-        ? pi.metadata.price_id.trim()
-        : null;
     if (priceId) {
       const pack = packs.find((p) => p.price_id === priceId);
       if (!pack || pack.credits !== expectedCredits) return false;
-      try {
-        const price = await this.getStripe().prices.retrieve(priceId);
-        const stripeAmount =
-          typeof price.unit_amount === 'number' ? price.unit_amount : 0;
-        return stripeAmount === amount;
-      } catch {
-        return false;
-      }
+      return (await this.retrieveStripePriceAmount(priceId)) === amount;
     }
     const match = packs.find(
       (p) => p.credits === expectedCredits && p.unit_amount === amount,
@@ -2295,28 +2431,71 @@ export class StripeService {
     return !!match;
   }
 
+  /**
+   * Price unit_amount, or null when the price does not exist. Transient Stripe errors are
+   * rethrown so a webhook is retried instead of being recorded as "not a credit payment".
+   */
+  private async retrieveStripePriceAmount(
+    priceId: string,
+  ): Promise<number | null> {
+    try {
+      const price = await this.getStripe().prices.retrieve(priceId);
+      return typeof price.unit_amount === 'number' ? price.unit_amount : null;
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'resource_missing') return null;
+      throw new ServiceUnavailableException(
+        `Stripe price lookup failed for ${priceId}: ${String(err)}`,
+      );
+    }
+  }
+
   private async isCreditFulfillmentComplete(
     paymentIntentId: string,
     userId: string,
     credits: number,
   ): Promise<boolean> {
+    return (
+      (await this.getCreditFulfillmentClaimState(
+        paymentIntentId,
+        userId,
+        credits,
+      )) === 'complete'
+    );
+  }
+
+  /**
+   * `complete`: claim row matches and the purchase grant is in the ledger.
+   * `claimed_incomplete`: claim row matches but grant_credits never landed (e.g. transient
+   * failure after the claim insert) — safe to retry because grant_credits is idempotent per PI.
+   * `mismatch` / `missing`: claim belongs to another user/amount, or no claim row.
+   */
+  private async getCreditFulfillmentClaimState(
+    paymentIntentId: string,
+    userId: string,
+    credits: number,
+  ): Promise<'complete' | 'claimed_incomplete' | 'mismatch' | 'missing'> {
     const supabase = this.supabaseService.getClient();
     const { data: row } = await supabase
       .from('stripe_credit_fulfillments')
       .select('user_id, credits')
       .eq('payment_intent_id', paymentIntentId)
       .maybeSingle();
-    if (!row) return false;
+    if (!row) return 'missing';
     const r = row as { user_id: string; credits: number };
-    if (r.user_id !== userId || r.credits !== credits) return false;
+    if (r.user_id !== userId || r.credits !== credits) return 'mismatch';
+    // Only the positive purchase grant counts; refund revocations may share the PI ref.
     const { data: ledger } = await supabase
       .from('credit_ledger')
       .select('id')
-      .eq('ref_type', 'payment_intent')
-      .eq('ref_id', paymentIntentId)
       .eq('user_id', userId)
+      .or(
+        `payment_intent_id.eq.${paymentIntentId},and(ref_type.eq.payment_intent,ref_id.eq.${paymentIntentId})`,
+      )
+      .gt('delta', 0)
+      .limit(1)
       .maybeSingle();
-    return !!ledger;
+    return ledger ? 'complete' : 'claimed_incomplete';
   }
 
   /**
@@ -2388,10 +2567,22 @@ export class StripeService {
     options?: {
       fallbackMetadata?: Record<string, string>;
       assertUserId?: string;
+      /**
+       * How many times to look at a not-yet-succeeded PI (750 ms apart). Webhooks use 1:
+       * a processing PI gets its own payment_intent.succeeded event later. The client
+       * confirm path polls briefly.
+       */
+      pollAttempts?: number;
     },
-  ): Promise<{ applied: boolean; reason: 'ok' | 'not_succeeded' | 'not_credits' | 'forbidden' }> {
+  ): Promise<{
+    applied: boolean;
+    reason: 'ok' | 'not_succeeded' | 'not_credits' | 'forbidden';
+    invoiceId?: string | null;
+  }> {
     const stripe = this.getStripe();
-    let pi = await this.retrieveSucceededPaymentIntent(paymentIntentId);
+    let pi = await this.retrieveSucceededPaymentIntent(paymentIntentId, {
+      maxAttempts: options?.pollAttempts ?? 1,
+    });
     if (!pi) {
       const latest = await stripe.paymentIntents.retrieve(paymentIntentId);
       const mergedEarly: Record<string, string> = {
@@ -2469,44 +2660,58 @@ export class StripeService {
         user_id: merged.user_id,
         credits: addCredits,
       });
+    let resumingClaimedFulfillment = false;
     if (insertErr) {
-      if (insertErr.code === '23505') {
-        const alreadyFulfilled = await this.isCreditFulfillmentComplete(
-          pi.id,
-          merged.user_id,
-          addCredits,
-        );
-        if (alreadyFulfilled) {
-          await this.ensureCreditPaymentInvoice(pi.id, {
-            assertUserId: merged.user_id,
-          });
-          return { applied: true, reason: 'ok' };
-        }
+      if (insertErr.code !== '23505') {
+        throw new ServiceUnavailableException(insertErr.message);
+      }
+      const claimState = await this.getCreditFulfillmentClaimState(
+        pi.id,
+        merged.user_id,
+        addCredits,
+      );
+      if (claimState === 'complete') {
+        const existingInvoiceId = await this.ensureCreditPaymentInvoice(pi.id, {
+          assertUserId: merged.user_id,
+        });
+        // A previous run may have granted but died before completing the promo claim.
+        await this.completePromoRedemptionForCreditPayment(pi.id, merged);
+        return { applied: true, reason: 'ok', invoiceId: existingInvoiceId };
+      }
+      if (claimState !== 'claimed_incomplete') {
         this.logger.warn(
-          `Fulfillment row exists for PI ${pi.id} but grant incomplete or mismatched`,
+          `Fulfillment row for PI ${pi.id} does not match user/credits (${claimState})`,
         );
         throw new ForbiddenException(
           'Platbu sa nepodarilo dokončiť. Kontaktujte podporu.',
         );
       }
-      throw new ServiceUnavailableException(insertErr.message);
+      // A previous attempt claimed this PI but grant_credits never landed (transient failure).
+      // Finish it — grant_credits is idempotent per payment_intent_id, so concurrent
+      // webhook + redirect retries cannot double-grant.
+      this.logger.warn(
+        `Resuming incomplete credit fulfillment for PI ${pi.id}`,
+      );
+      resumingClaimedFulfillment = true;
     }
-    await this.audit.recordAuditEvent({
-      actorUserId: merged.user_id,
-      actorIp: null,
-      actorUserAgent: null,
-      sessionId: null,
-      deviceId: null,
-      eventType: 'credits.purchase',
-      subjectType: 'payment_intent',
-      subjectId: null,
-      payload: {
-        payment_intent_id: pi.id,
-        credits_added: addCredits,
-        currency: pi.currency,
-        amount_received_cents: pi.amount_received ?? pi.amount,
-      },
-    });
+    if (!resumingClaimedFulfillment) {
+      await this.audit.recordAuditEvent({
+        actorUserId: merged.user_id,
+        actorIp: null,
+        actorUserAgent: null,
+        sessionId: null,
+        deviceId: null,
+        eventType: 'credits.purchase',
+        subjectType: 'payment_intent',
+        subjectId: null,
+        payload: {
+          payment_intent_id: pi.id,
+          credits_added: addCredits,
+          currency: pi.currency,
+          amount_received_cents: pi.amount_received ?? pi.amount,
+        },
+      });
+    }
     if (piCustomer) {
       await this.persistStripeCustomerId(merged.user_id, piCustomer);
     }
@@ -2518,17 +2723,11 @@ export class StripeService {
       refType: 'payment_intent',
       refId: pi.id,
     });
-    await this.ensureCreditPaymentInvoice(pi.id, {
+    const invoiceId = await this.ensureCreditPaymentInvoice(pi.id, {
       assertUserId: merged.user_id,
     });
-    const promoRedemptionId = merged.promo_redemption_id?.trim();
-    if (promoRedemptionId) {
-      await this.promoCampaigns.completeRedemption(promoRedemptionId, {
-        payment_intent_id: pi.id,
-        percent_applied: Number(merged.promo_discount_percent) || undefined,
-      });
-    }
-    return { applied: true, reason: 'ok' };
+    await this.completePromoRedemptionForCreditPayment(pi.id, merged);
+    return { applied: true, reason: 'ok', invoiceId };
   }
 
   /**
@@ -2945,7 +3144,7 @@ export class StripeService {
 
     const productType = this.resolveInvoiceProductType(invoice);
 
-    let customFields = filterStripeInvoiceCustomFields(
+    const customFields = filterStripeInvoiceCustomFields(
       (invoice.custom_fields ?? [])
         .filter(
           (f): f is { name: string; value: string } =>
@@ -2954,29 +3153,9 @@ export class StripeService {
         .map((f) => ({ name: f.name.trim(), value: f.value.trim() })),
     );
 
-    // Guarantee buyer tax IDs on company invoices (Odberateľ or legacy IČO/DIČ/IČ DPH).
-    if (!buyerTaxIdsPresentInCustomFields(customFields)) {
-      try {
-        const { data: profile } = await this.supabaseService
-          .getClient()
-          .from('profiles')
-          .select('registration_number, tax_id, vat_id')
-          .eq('id', userId)
-          .maybeSingle();
-        if (profile) {
-          const p = profile as {
-            registration_number?: string | null;
-            tax_id?: string | null;
-            vat_id?: string | null;
-          };
-          if (p.registration_number?.trim()) {
-            customFields = mergeBuyerTaxIdsIntoCustomFields(customFields, p);
-          }
-        }
-      } catch (err) {
-        this.logger.warn(`Could not fetch profile for buyer tax IDs on invoice ${trimmedId}: ${String(err)}`);
-      }
-    }
+    // Show exactly what the issued invoice carries. Never fill buyer tax IDs from the
+    // user's *current* profile: an invoice bought as an individual, or before IČ DPH was
+    // added, would show identifiers that are not on the legal document.
 
     let lineRows: InvoiceLineItem[] = [];
     try {

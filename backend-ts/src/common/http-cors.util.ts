@@ -72,8 +72,12 @@ const CORS_BYPASS_PREFIXES = [
   '/api/search',
 ] as const;
 
-export function shouldBypassCors(path: string): boolean {
+export function shouldBypassCors(path: string, method = 'GET'): boolean {
   if (CORS_BYPASS_PATHS.has(path)) return true;
+  // Prefixes cover authenticated, state-changing sub-routes too (e.g. POST
+  // /api/company-ads/:id/...). SSR only reads, so only safe methods may skip CORS.
+  const m = method.toUpperCase();
+  if (m !== 'GET' && m !== 'HEAD') return false;
   return CORS_BYPASS_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 

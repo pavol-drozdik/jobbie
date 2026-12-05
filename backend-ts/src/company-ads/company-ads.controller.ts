@@ -1,39 +1,22 @@
 import {
-
   Body,
-
   Controller,
-
   Delete,
-
   ForbiddenException,
-
   Get,
-
   UnauthorizedException,
-
   HttpCode,
-
   HttpStatus,
-
   NotFoundException,
-
   Param,
-
   ParseUUIDPipe,
-
   Patch,
-
   Post,
-
   Query,
-
   Req,
-
   UseGuards,
-
   UseInterceptors,
-
+  Logger,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwksAuthGuard } from '../auth/jwks-auth.guard';
@@ -160,6 +143,8 @@ function skMonthsPhrase(monthCount: number): string {
 @Controller('company-ads')
 
 export class CompanyAdsController {
+  private readonly logger = new Logger(CompanyAdsController.name);
+
 
   constructor(
     private supabase: SupabaseService,
@@ -174,7 +159,14 @@ export class CompanyAdsController {
   ) {}
 
   private triggerFirstPublishPromo(userId: string): void {
-    void this.promoCampaigns.tryAutoGrantOnFirstPublish(userId);
+    // Fire-and-forget: a rejection here must never become an unhandled rejection.
+    void this.promoCampaigns
+      .tryAutoGrantOnFirstPublish(userId)
+      .catch((err: unknown) =>
+        this.logger.warn(
+          `tryAutoGrantOnFirstPublish failed for ${userId}: ${String(err)}`,
+        ),
+      );
   }
 
   private notifyAdPublishedIfActive(ad: { id: string; status?: string | null }): void {

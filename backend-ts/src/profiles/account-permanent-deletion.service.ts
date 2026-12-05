@@ -40,17 +40,50 @@ export class AccountPermanentDeletionService {
     userId: string,
     auditMeta: PermanentAccountDeletionAudit,
   ): Promise<{ deleted: boolean }> {
+    const client = this.supabase.getClient();
+    const deletedAt = new Date().toISOString();
+
+    // Close + ban FIRST, before any destructive step: if the final auth delete fails, the
+    // account must not stay usable with listings hidden and CV contact data wiped, and
+    // support needs a marker that deletion was requested. Fail closed if this fails.
+    const { error: markErr } = await client
+      .from('profiles')
+      .update({
+        is_deleted: true,
+        deleted_at: deletedAt,
+        account_status: 'closed',
+      })
+      .eq('id', userId);
+    if (markErr) {
+      this.logger.error(
+        `Marking profile closed before deletion failed for ${userId}: ${markErr.message}`,
+      );
+      throw new InternalServerErrorException(
+        'Nepodarilo sa dokončiť odstránenie účtu.',
+      );
+    }
+    const { error: banErr } = await client.auth.admin.updateUserById(userId, {
+      ban_duration: '876000h',
+    });
+    if (banErr) {
+      this.logger.error(
+        `Ban before deletion failed for ${userId}: ${banErr.message}`,
+      );
+      throw new InternalServerErrorException(
+        'Nepodarilo sa dokončiť odstránenie účtu.',
+      );
+    }
+    this.jwtVerify.invalidateProfileCache(userId);
+
     await this.stripeService.cancelStripeSubscriptionBeforeAccountDeletion(
       userId,
     );
-    const client = this.supabase.getClient();
     await this.accountClosureListings.deactivateForClosedAccount(
       userId,
       CLOSED_EMPLOYER_JOB_LABEL,
     );
     await this.searchIndexing.removeProfileById(userId);
 
-    const deletedAt = new Date().toISOString();
     await client
       .from('job_email_alerts')
       .update({ is_active: false })

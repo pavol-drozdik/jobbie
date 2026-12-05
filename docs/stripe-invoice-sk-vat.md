@@ -85,6 +85,8 @@ Backend nastavuje texty podľa typu platby:
 
 Stripe povolí najviac **4** vlastné polia na faktúre. JOBBIE používa **3** pri firme: `Dátum dodania`, `Dodávateľ`, `Odberateľ` (FO: prvé dve). Variabilný symbol zodpovedá **číslu faktúry** v hlavičke PDF.
 
+`Dátum dodania` sa nastavuje **na každej faktúre zvlášť** (dátum v časovom pásme `Europe/Bratislava`). V predvolených poliach zákazníka (`invoice_settings.custom_fields`) sú len `Dodávateľ` / `Odberateľ` — inak by Stripe kopíroval dátum z prvého nákupu na každú obnovu predplatného. Detail faktúry v aplikácii zobrazuje len údaje z vystavenej faktúry (nedopĺňa IČO/DIČ z aktuálneho profilu).
+
 Backend pri každej faktúre nastaví `rendering.pdf.page_size: a4`, `rendering.amount_tax_display: exclude_tax` a `preferred_locales: sk` na zákazníkovi.
 
 ---

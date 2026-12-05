@@ -72,7 +72,15 @@ export class AuthSecurityService {
     return failed > 0;
   }
 
-  async getLoginStatus(rawEmail: string): Promise<{
+  /**
+   * Failures are client-reported (no captcha on this endpoint — Turnstile tokens are
+   * single-use and consumed by Supabase), so a lockout only binds the IP that produced
+   * the failures. Otherwise anyone could post fake failures and lock a victim out.
+   */
+  async getLoginStatus(
+    rawEmail: string,
+    requestIp?: string | null,
+  ): Promise<{
     allowed: boolean;
     retry_after_seconds: number | null;
   }> {
@@ -83,13 +91,19 @@ export class AuthSecurityService {
     const { data, error } = await this.supabase
       .getClient()
       .from('login_attempt_counters')
-      .select('locked_until')
+      .select('locked_until, last_failed_ip')
       .eq('email_normalized', email)
       .maybeSingle();
     if (error || !data) {
       return { allowed: true, retry_after_seconds: null };
     }
-    const row = data as { locked_until: string | null };
+    const row = data as {
+      locked_until: string | null;
+      last_failed_ip: string | null;
+    };
+    if (requestIp && row.last_failed_ip && row.last_failed_ip !== requestIp) {
+      return { allowed: true, retry_after_seconds: null };
+    }
     if (row.locked_until) {
       const until = new Date(row.locked_until);
       const remainingMs = until.getTime() - Date.now();
@@ -294,35 +308,6 @@ export class AuthSecurityService {
   }
 
   /** True when auth.users already has this email (service role lookup). */
-  async isSignupEmailTaken(rawEmail: string): Promise<boolean> {
-    const email = normalizeEmail(rawEmail);
-    if (!email) {
-      return false;
-    }
-    const adminApi = this.supabase.getClient().auth.admin as {
-      getUserByEmail?: (lookupEmail: string) => Promise<{
-        data: { user?: { id: string } | null };
-        error: { message: string } | null;
-      }>;
-    };
-    if (typeof adminApi.getUserByEmail !== 'function') {
-      this.logger.warn('auth.admin.getUserByEmail unavailable for signup check');
-      return false;
-    }
-    try {
-      const { data, error } = await adminApi.getUserByEmail(email);
-      if (error || !data?.user?.id) {
-        return false;
-      }
-      return true;
-    } catch (err) {
-      this.logger.warn(
-        `isSignupEmailTaken failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      return false;
-    }
-  }
-
   /**
    * Removes auth.identities (e.g. legacy soft-closed accounts before permanent delete rollout).
    * Voluntary/admin deletion uses auth.admin.deleteUser instead.

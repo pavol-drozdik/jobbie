@@ -37,10 +37,24 @@ function isGrantablePaidSubscriptionInvoice(invoice: Invoice): boolean {
   );
 }
 
+const FREE_GRANT_APPLIED_TTL_MS = 6 * 60 * 60 * 1000;
+const FREE_GRANT_NOT_APPLICABLE_TTL_MS = 10 * 60 * 1000;
+const FREE_GRANT_MEMO_MAX = 50_000;
+
 /** Monthly subscription grants — idempotent via stripe_invoice_id / subscription_period ref. */
 @Injectable()
 export class SubscriptionCreditsService {
   private readonly logger = new Logger(SubscriptionCreditsService.name);
+  /**
+   * Per-process memo for ensureFreePlanCreditsForCurrentMonth (called on every GET
+   * /profiles/me). key = `${userId}:${yyyy-mm}` → expiry ms. Granted months are cached
+   * until month end; "not applicable" outcomes only briefly, so a plan change is seen.
+   */
+  private readonly freeGrantChecked = new Map<
+    string,
+    { until: number; applied: boolean }
+  >();
+  private readonly inFlightFreeGrant = new Map<string, Promise<{ applied: boolean }>>();
 
   constructor(
     private readonly supabaseService: SupabaseService,
@@ -61,6 +75,7 @@ export class SubscriptionCreditsService {
       .eq('user_id', userId)
       .eq('stripe_invoice_id', invoiceId)
       .gt('delta', 0)
+      .limit(1)
       .maybeSingle();
     return !!data;
   }
@@ -77,6 +92,7 @@ export class SubscriptionCreditsService {
       .eq('ref_type', 'subscription_period')
       .eq('ref_id', periodYyyymm)
       .gt('delta', 0)
+      .limit(1)
       .maybeSingle();
     return !!data;
   }
@@ -175,13 +191,22 @@ export class SubscriptionCreditsService {
       },
     });
     }
-    await this.credits.grant(userId, monthly, {
-      reason: 'monthly_plan_grant',
-      source: 'subscription_grant',
-      stripeInvoiceId: invoice.id,
-      refType: 'stripe_invoice',
-      refId: invoice.id,
-    });
+    try {
+      await this.credits.grant(userId, monthly, {
+        reason: 'monthly_plan_grant',
+        source: 'subscription_grant',
+        stripeInvoiceId: invoice.id,
+        refType: 'stripe_invoice',
+        refId: invoice.id,
+      });
+    } catch (err) {
+      // confirm-subscription and the invoice.paid webhook can race: the loser hits
+      // uq_credit_ledger_stripe_invoice_grant. Already granted → success, not 503.
+      if (await this.ledgerHasPaidInvoiceGrant(userId, invoice.id)) {
+        return { applied: true };
+      }
+      throw err;
+    }
     await this.notifications.createForUser({
       userId,
       type: 'payment_received',
@@ -197,6 +222,43 @@ export class SubscriptionCreditsService {
    * Idempotent: grant current UTC month credits for active free (`zadarmo`) subscribers.
    */
   async ensureFreePlanCreditsForCurrentMonth(
+    userId: string,
+    options?: { bypassCache?: boolean },
+  ): Promise<{ applied: boolean }> {
+    const periodYyyymm = new Date().toISOString().slice(0, 7);
+    const key = `${userId}:${periodYyyymm}`;
+    const now = Date.now();
+    const cached = options?.bypassCache
+      ? undefined
+      : this.freeGrantChecked.get(key);
+    if (cached && cached.until > now) {
+      return { applied: cached.applied };
+    }
+    // Concurrent tabs share one check instead of racing the grant.
+    const pending = options?.bypassCache
+      ? undefined
+      : this.inFlightFreeGrant.get(key);
+    if (pending) return pending;
+    const run = this.ensureFreePlanCreditsForCurrentMonthUncached(userId)
+      .then((result) => {
+        const ttl = result.applied
+          ? FREE_GRANT_APPLIED_TTL_MS
+          : FREE_GRANT_NOT_APPLICABLE_TTL_MS;
+        if (this.freeGrantChecked.size > FREE_GRANT_MEMO_MAX) {
+          this.freeGrantChecked.clear();
+        }
+        this.freeGrantChecked.set(key, {
+          until: Date.now() + ttl,
+          applied: result.applied,
+        });
+        return result;
+      })
+      .finally(() => this.inFlightFreeGrant.delete(key));
+    this.inFlightFreeGrant.set(key, run);
+    return run;
+  }
+
+  private async ensureFreePlanCreditsForCurrentMonthUncached(
     userId: string,
   ): Promise<{ applied: boolean }> {
     const supabase = this.supabaseService.getClient();
@@ -309,8 +371,22 @@ export class SubscriptionCreditsService {
       }
       return;
     }
+    let failed = 0;
     for (const row of subs as { user_id: string }[]) {
-      await this.tryGrantFreeMonthlyForUser(row.user_id, periodYyyymm, credits);
+      // One user's failure (RPC/notification error) must not stop grants for everyone after them.
+      try {
+        await this.tryGrantFreeMonthlyForUser(row.user_id, periodYyyymm, credits);
+      } catch (err) {
+        failed += 1;
+        this.logger.warn(
+          `runFreeMonthlyGrants: grant failed for ${row.user_id} ${periodYyyymm}: ${String(err)}`,
+        );
+      }
+    }
+    if (failed > 0) {
+      this.logger.warn(
+        `runFreeMonthlyGrants: ${failed}/${subs.length} grants failed for ${periodYyyymm}`,
+      );
     }
   }
 
@@ -356,13 +432,22 @@ export class SubscriptionCreditsService {
       payload: { credits_added: credits, period: periodYyyymm },
     });
     }
-    await this.credits.grant(userId, credits, {
-      reason: 'monthly_plan_grant',
-      source: 'free_grant',
-      grantPeriod: periodYyyymm,
-      refType: 'subscription_period',
-      refId: periodYyyymm,
-    });
+    try {
+      await this.credits.grant(userId, credits, {
+        reason: 'monthly_plan_grant',
+        source: 'free_grant',
+        grantPeriod: periodYyyymm,
+        refType: 'subscription_period',
+        refId: periodYyyymm,
+      });
+    } catch (err) {
+      // Concurrent cron + on-demand grant: the ledger unique index rejects the second
+      // grant for the same user/period. Treat "already granted" as success.
+      if (await this.ledgerHasFreePeriodGrant(userId, periodYyyymm)) {
+        return;
+      }
+      throw err;
+    }
     await this.notifications.createForUser({
       userId,
       type: 'payment_received',

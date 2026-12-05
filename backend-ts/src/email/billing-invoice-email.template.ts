@@ -69,6 +69,8 @@ export function formatInvoiceEmailPaidAt(unixSeconds: number): string {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
+      // Server runs in UTC; customers and the invoice are in Slovakia.
+      timeZone: 'Europe/Bratislava',
     }).format(new Date(unixSeconds * 1000));
   } catch {
     return String(unixSeconds);

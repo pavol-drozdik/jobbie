@@ -35,16 +35,9 @@ export class PromoStripeCouponService {
     const duration = campaign.subscription_discount_duration ?? 'once';
     const name = `Promo ${campaign.code}`.slice(0, 40);
 
-    if (campaign.stripe_coupon_id?.trim()) {
-      try {
-        await stripe.coupons.del(campaign.stripe_coupon_id);
-      } catch (err) {
-        this.logger.warn(
-          `Could not delete old coupon ${campaign.stripe_coupon_id}: ${String(err)}`,
-        );
-      }
-    }
-
+    // Creates a NEW coupon only. The caller persists the new id first and then deletes
+    // the old coupon (deleteCouponForCampaign) — deleting first could leave the campaign
+    // pointing at a coupon that no longer exists if the id write fails.
     const durationParams =
       duration === 'repeating'
         ? {

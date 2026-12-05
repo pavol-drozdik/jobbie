@@ -100,7 +100,6 @@ export class PaymentsController {
 
   @Get('payment-method')
   async getPaymentMethod(@CurrentUserDecorator() user: CurrentUser) {
-    await this.assertBillingPurchaseAccess(user);
     return this.stripe.getPaymentMethodForUser(user.id);
   }
 
@@ -137,7 +136,6 @@ export class PaymentsController {
 
   @Get('invoices')
   async listInvoices(@CurrentUserDecorator() user: CurrentUser) {
-    await this.assertBillingPurchaseAccess(user);
     const customerId = await this.stripe.resolveStripeCustomerId(user.id);
     if (!customerId) {
       return { invoices: [], stripe_customer_linked: false };
@@ -152,7 +150,6 @@ export class PaymentsController {
     @CurrentUserDecorator() user: CurrentUser,
     @Param('invoiceId') invoiceId: string,
   ) {
-    await this.assertBillingPurchaseAccess(user);
     return this.stripe.getCustomerInvoiceDetail(user.id, invoiceId);
   }
 
@@ -166,7 +163,6 @@ export class PaymentsController {
     cancel_at_period_end?: boolean;
     current_period_end?: string | null;
   }> {
-    await this.assertBillingPurchaseAccess(user);
     const { data: sub } = await this.supabase
       .getClient()
       .from('user_subscriptions')
@@ -205,7 +201,6 @@ export class PaymentsController {
     cancel_at_period_end?: boolean;
     current_period_end?: string | null;
   }> {
-    await this.assertBillingPurchaseAccess(user);
     const { data: sub } = await this.supabase
       .getClient()
       .from('user_subscriptions')
@@ -271,11 +266,11 @@ export class PaymentsController {
 
   // Fallback when webhook is delayed — still verifies PI via Stripe API + fulfillment table.
   @Post('confirm-credits')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async confirmCreditsPurchase(
     @CurrentUserDecorator() user: CurrentUser,
     @Body() body: ConfirmCreditsPurchaseDto,
   ): Promise<{ ok: boolean; invoice_id?: string }> {
-    await this.assertBillingPurchaseAccess(user);
     const id = body.payment_intent_id?.trim();
     if (!id || !id.startsWith('pi_')) {
       throw new BadRequestException('Neplatný identifikátor platby.');
@@ -285,6 +280,7 @@ export class PaymentsController {
     }
     const result = await this.stripe.fulfillCreditsIfNeeded(id, {
       assertUserId: user.id,
+      pollAttempts: 4,
     });
     if (!result.applied) {
       this.logger.warn(
@@ -299,9 +295,11 @@ export class PaymentsController {
         'Kredity z tejto platby ešte nie je možné pripísať. Skúste znova o chvíľu alebo kontaktujte podporu.',
       );
     }
-    const invoiceId = await this.stripe.ensureCreditPaymentInvoice(id, {
-      assertUserId: user.id,
-    });
+    const invoiceId =
+      result.invoiceId ??
+      (await this.stripe.ensureCreditPaymentInvoice(id, {
+        assertUserId: user.id,
+      }));
     if (!invoiceId) {
       this.logger.error(
         `confirm-credits: credits granted for PI ${id} but SK faktúra was not created`,
@@ -363,7 +361,6 @@ export class PaymentsController {
     @CurrentUserDecorator() user: CurrentUser,
     @Body() body: ConfirmSubscriptionPurchaseDto,
   ): Promise<{ ok: boolean }> {
-    await this.assertBillingPurchaseAccess(user);
     const piId = body.payment_intent_id?.trim();
     const setupId = body.setup_intent_id?.trim();
     if (!piId && !setupId) {
@@ -424,7 +421,13 @@ export class PaymentsController {
             ? String((latestInv as { id: string }).id)
             : null;
       if (invoiceId) {
-        void this.billingInvoiceEmail.sendPaidInvoiceEmailIfNeeded(invoiceId);
+        void this.billingInvoiceEmail
+          .sendPaidInvoiceEmailIfNeeded(invoiceId)
+          .catch((err: unknown) =>
+            this.logger.warn(
+              `sendPaidInvoiceEmailIfNeeded failed for ${invoiceId}: ${String(err)}`,
+            ),
+          );
       }
     }
     return { ok: true };
@@ -486,7 +489,10 @@ export class PaymentsController {
       body.plan_id,
       body.confirm_downgrade === true,
     );
-    await this.subscriptionCredits.ensureFreePlanCreditsForCurrentMonth(user.id);
+    // Plan just changed — never answer from the /profiles/me memo.
+    await this.subscriptionCredits.ensureFreePlanCreditsForCurrentMonth(user.id, {
+      bypassCache: true,
+    });
     return { ok: true };
   }
 
@@ -635,7 +641,13 @@ export class PaymentsController {
           billingReason === 'subscription_create' ||
           billingReason === 'subscription_cycle'
         ) {
-          void this.billingInvoiceEmail.sendPaidInvoiceEmailIfNeeded(inv.id);
+          void this.billingInvoiceEmail
+            .sendPaidInvoiceEmailIfNeeded(inv.id)
+            .catch((err: unknown) =>
+              this.logger.warn(
+                `sendPaidInvoiceEmailIfNeeded failed for ${inv.id}: ${String(err)}`,
+              ),
+            );
         }
         if (getInvoiceSubscriptionId(inv)) {
           await this.stripe.syncSubscriptionStatusFromInvoice(inv, 'active');
@@ -701,6 +713,19 @@ export class PaymentsController {
                 `markSubscriptionTrialUsed failed for ${userId}: ${String(err)}`,
               );
             }
+          }
+          // Complete the promo claim server-side: the client may never call
+          // confirm-subscription (closed tab), and the stale sweep must not free a code
+          // that is in use on a live subscription.
+          const promoRedemptionId = meta.promo_redemption_id?.trim();
+          if (
+            promoRedemptionId &&
+            (sub.status === 'active' || sub.status === 'trialing')
+          ) {
+            await this.stripe.completeSubscriptionPromoRedemption(
+              promoRedemptionId,
+              sub.id,
+            );
           }
         } else {
           await supabase

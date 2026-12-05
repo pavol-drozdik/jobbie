@@ -88,6 +88,17 @@ describe('shouldBypassCors', () => {
   it('does not bypass credentialed API routes', () => {
     expect(shouldBypassCors('/api/profiles/me')).toBe(false);
   });
+
+  it('bypasses SSR read prefixes only for safe methods', () => {
+    expect(shouldBypassCors('/api/company-ads/abc', 'GET')).toBe(true);
+    expect(shouldBypassCors('/api/jobs/abc', 'HEAD')).toBe(true);
+    expect(shouldBypassCors('/api/company-ads/abc/renew', 'POST')).toBe(false);
+    expect(shouldBypassCors('/api/jobs/abc', 'PATCH')).toBe(false);
+  });
+
+  it('keeps the signed Stripe webhook POST bypass', () => {
+    expect(shouldBypassCors('/api/payments/webhook', 'POST')).toBe(true);
+  });
 });
 
 /** Mirrors `main.ts`: skip CORS only when bypass path and probe origin. */

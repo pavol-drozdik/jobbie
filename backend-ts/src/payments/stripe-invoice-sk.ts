@@ -276,6 +276,32 @@ export function resolveSkInvoiceIssueDateUnix(
   return Math.floor(Date.now() / 1000);
 }
 
+/**
+ * Customer-level default custom fields (copied by Stripe onto every future subscription
+ * invoice): supplier/buyer only. The delivery date is per invoice and must never be a
+ * default, or renewals print the original checkout date.
+ */
+export function resolveCustomerDefaultInvoiceCustomFieldsSk(
+  billing?: CheckoutBillingDetailsInput | null,
+  config?: ConfigService,
+): InvoiceCustomField[] {
+  const fields = resolveInvoiceCustomFieldsSk(billing, config);
+  return (Array.isArray(fields) ? fields : []).filter(
+    (f: InvoiceCustomField) => f.name !== SK_INVOICE_CF_DELIVERY_DATE,
+  );
+}
+
+/** Replace (or add) the delivery date with this invoice's own issue date. */
+export function withInvoiceDeliveryDate(
+  fields: Array<{ name: string; value: string }> | null | undefined,
+  issueDateUnix: number,
+): InvoiceCustomField[] {
+  return appendDeliveryDateCustomField(
+    filterStripeInvoiceCustomFields(fields),
+    issueDateUnix,
+  );
+}
+
 function appendDeliveryDateCustomField(
   fields: InvoiceCustomField[],
   issueDateUnix: number,
@@ -448,6 +474,7 @@ export function formatSkInvoiceDate(unixSeconds: number): string {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
+      timeZone: 'Europe/Bratislava',
     }).format(new Date(unixSeconds * 1000));
   } catch {
     return String(unixSeconds);
@@ -461,6 +488,8 @@ export function formatSkInvoiceDateLong(unixSeconds: number): string {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
+      // Must match Stripe's issue date as seen in Slovakia, not the server's UTC day.
+      timeZone: 'Europe/Bratislava',
     }).format(new Date(unixSeconds * 1000));
   } catch {
     return formatSkInvoiceDate(unixSeconds);

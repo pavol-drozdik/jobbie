@@ -12,7 +12,6 @@ describe('AuthSecurityController.loginAttempt', () => {
         verifyTurnstileToken: jest.fn(),
         getLoginStatus: jest.fn(),
         recordLoginAttempt: jest.fn(),
-        isSignupEmailTaken: jest.fn(),
       } as unknown as AuthSecurityService,
       { recordAuthSecurityEvent: jest.fn() } as unknown as AuditService,
       { readCookies: jest.fn() } as unknown as SessionCookieService,
@@ -26,34 +25,34 @@ describe('AuthSecurityController.loginAttempt', () => {
   });
 });
 
-describe('AuthSecurityController.signupEmailStatus', () => {
-  it('returns available false when email is taken', async () => {
-    const security = {
-      verifyTurnstileToken: jest.fn().mockResolvedValue({ ok: true, skipped: true }),
-      isSignupEmailTaken: jest.fn().mockResolvedValue(true),
-    } as unknown as AuthSecurityService;
-    const controller = new AuthSecurityController(
-      security,
-      { recordAuthSecurityEvent: jest.fn() } as unknown as AuditService,
-      { readCookies: jest.fn() } as unknown as SessionCookieService,
+describe('AuthSecurityService.getLoginStatus', () => {
+  const lockedRow = (lastFailedIp: string) => ({
+    locked_until: new Date(Date.now() + 10 * 60_000).toISOString(),
+    last_failed_ip: lastFailedIp,
+  });
+  function serviceWithRow(row: Record<string, unknown> | null) {
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      maybeSingle: async () => ({ data: row, error: null }),
+    };
+    const supabase = { getClient: () => ({ from: () => chain }) };
+    return new AuthSecurityService(
+      { get: () => undefined } as never,
+      supabase as never,
+      {} as never,
     );
-    await expect(
-      controller.signupEmailStatus({ email: 'taken@test.com' }),
-    ).resolves.toEqual({ available: false });
+  }
+
+  it('blocks the IP that produced the failures', async () => {
+    const svc = serviceWithRow(lockedRow('203.0.113.7'));
+    const status = await svc.getLoginStatus('victim@test.com', '203.0.113.7');
+    expect(status.allowed).toBe(false);
   });
 
-  it('returns available true when email is free', async () => {
-    const security = {
-      verifyTurnstileToken: jest.fn().mockResolvedValue({ ok: true, skipped: true }),
-      isSignupEmailTaken: jest.fn().mockResolvedValue(false),
-    } as unknown as AuthSecurityService;
-    const controller = new AuthSecurityController(
-      security,
-      { recordAuthSecurityEvent: jest.fn() } as unknown as AuditService,
-      { readCookies: jest.fn() } as unknown as SessionCookieService,
-    );
-    await expect(
-      controller.signupEmailStatus({ email: 'new@test.com' }),
-    ).resolves.toEqual({ available: true });
+  it('does not lock out a different IP (fake failures cannot DoS a victim)', async () => {
+    const svc = serviceWithRow(lockedRow('203.0.113.7'));
+    const status = await svc.getLoginStatus('victim@test.com', '198.51.100.2');
+    expect(status).toEqual({ allowed: true, retry_after_seconds: null });
   });
 });

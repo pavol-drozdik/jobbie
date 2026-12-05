@@ -22,6 +22,7 @@ describe('ContractWithdrawalsService', () => {
     smtpConfigured: boolean;
     sendOk: boolean;
     insertOk?: boolean;
+    recentCount?: number;
   }): {
     svc: ContractWithdrawalsService;
     sendHtmlEmail: jest.Mock;
@@ -50,7 +51,16 @@ describe('ContractWithdrawalsService', () => {
     );
     const select = jest.fn().mockReturnValue({ single });
     const insert = jest.fn().mockReturnValue({ select });
-    const from = jest.fn().mockReturnValue({ insert });
+    const recentQuery = {
+      eq: jest.fn().mockReturnThis(),
+      gte: jest
+        .fn()
+        .mockResolvedValue({ count: opts.recentCount ?? 0, error: null }),
+    };
+    const from = jest.fn().mockReturnValue({
+      insert,
+      select: jest.fn().mockReturnValue(recentQuery),
+    });
     const supabase = {
       getClient: jest.fn().mockReturnValue({ from }),
     } as unknown as SupabaseService;
@@ -72,6 +82,16 @@ describe('ContractWithdrawalsService', () => {
     expect(sendHtmlEmail.mock.calls[1]![0].to).toBe('user@example.com');
     expect(sendHtmlEmail.mock.calls[1]![0].html).toContain('<!DOCTYPE html>');
     expect(sendHtmlEmail.mock.calls[1]![0].html).toContain('INV-123');
+  });
+
+  it('rejects with 429 once an address hit the per-recipient cap (no emails sent)', async () => {
+    const { svc, sendHtmlEmail } = buildService({
+      smtpConfigured: true,
+      sendOk: true,
+      recentCount: 3,
+    });
+    await expect(svc.submit(dto)).rejects.toMatchObject({ status: 429 });
+    expect(sendHtmlEmail).not.toHaveBeenCalled();
   });
 
   it('throws when SMTP is not configured', async () => {
