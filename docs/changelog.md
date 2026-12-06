@@ -1,4 +1,4 @@
-﻿﻿## 2026-12-06 — Auth: 2FA bypass after Google sign-in, captcha retry
+﻿## 2026-12-06 — Auth: 2FA bypass after Google sign-in, captcha retry
 
 Why: (1) after signing in with Google, a user with 2FA enrolled was sent to the code page, but clicking "Späť na prihlásenie" logged them in without the code. (2) Password login sometimes failed with a captcha error.
 
@@ -31,7 +31,7 @@ Why: a type-check pass found runtime bugs hiding behind type errors.
 - **Chat:** media-defer condition no longer relies on a field that exists only on images (same behaviour, typed correctly).
 - Reviewed, not changed: `StripePaymentForm` `elements.update({ clientSecret })` — confirm passes the secret explicitly, so behaviour is correct; only the type is loose.
 
-﻿## 2026-12-06 — Admin: refunds, webhook replay, credit clawback, invoice claim release
+## 2026-12-06 — Admin: refunds, webhook replay, credit clawback, invoice claim release
 
 Why: Payments was read-only; fixing a failed webhook, refunding a customer or taking back credits meant using the Stripe/Supabase dashboards without an audit trail.
 
