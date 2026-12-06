@@ -28,7 +28,7 @@ const MIGRATION_HINT: &str = "Tabuľka job_offer_facebook_posts neexistuje. Spus
 
 const SELECT: &str = "id, title, description, employer_name, city, location, category, job_type, contract_type, \
     employment_types, work_mode, salary, salary_min, salary_max, salary_type, salary_negotiable, is_urgent, \
-    is_featured, is_foreign, application_deadline, expires_at, created_at, published_at, \
+    is_featured, is_foreign, application_deadline, expires_at, created_at, \
     company:profiles!company_id!inner(company_name, is_deleted), \
     fb:job_offer_facebook_posts(posted_at, posted_by, post_url)";
 
@@ -190,7 +190,6 @@ fn to_item(st: &AppState, row: &Value) -> Value {
         "application_deadline",
         "expires_at",
         "created_at",
-        "published_at",
     ] {
         m.insert(key.into(), row.get(key).cloned().unwrap_or(Value::Null));
     }

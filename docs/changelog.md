@@ -1,4 +1,14 @@
-﻿## 2026-12-06 — CI: Dependabot noise reduced
+﻿## 2026-12-06 — Admin: queries for columns that do not exist
+
+Why: the Job listings export failed with `column job_offers.published_at does not exist`. I checked every `from(table).select(columns)` in the admin API against the production schema; five columns were wrong.
+
+- `job_offers.published_at` (Job listings list/export and Support → job detail): never existed in any migration; removed. The job detail page no longer shows a "Publikované" row.
+- `job_offers.owner_id` (Support → job detail): the owner is `company_id`; removed from the select.
+- `chat_rooms.updated_at`, `chat_messages.message_type` (Support → user → chat rooms): neither exists; rooms are ordered by creation time, "updated" is the last message time, and the "Typ" column is gone (the message type lives inside the encrypted content).
+- `cvs.title` (GDPR data export): the column is `display_title`; exported as `title:display_title`.
+- Checked against the live database via the Supabase connector; all other selected columns exist.
+
+## 2026-12-06 — CI: Dependabot noise reduced
 
 Why: Dependabot opened ~40 PRs at once; every failing check was an upgrade PR, none was a problem on `main`/`staging` (all runs there were green). The PWA/bullmq PRs failed at `npm ci` because Dependabot's regenerated lockfile was out of sync (`Missing: cac, commander, xml2js … from lock file`); the backend/Rust failures were real breaking changes from major bumps (stripe 23, pdfkit 0.21, getrandom 0.4, russh 0.65, …).
 

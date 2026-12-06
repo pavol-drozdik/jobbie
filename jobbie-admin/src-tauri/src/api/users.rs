@@ -393,7 +393,7 @@ pub async fn build_export_payload(st: &AppState, user_id: &str) -> Value {
     let cookies = fetch_list(st, sb.from("cookie_consent_log").select("action, analytics, marketing, personalization, policy_version, source, page_path, recorded_at").eq("user_id", user_id).order("recorded_at", false).limit(500)).await;
     let alerts = fetch_list(st, sb.from("job_email_alerts").select("id, name, is_active, frequency, newsletter, created_at, updated_at, last_dispatch_at").eq("user_id", user_id)).await;
     let applications = fetch_list(st, sb.from("applications").select("id, job_id, status, created_at, updated_at").eq("individual_id", user_id).eq("is_deleted", false).limit(500)).await;
-    let cvs = fetch_list(st, sb.from("cvs").select("id, title, visible_to_employers, created_at, updated_at").eq("user_id", user_id).limit(50)).await;
+    let cvs = fetch_list(st, sb.from("cvs").select("id, title:display_title, visible_to_employers, created_at, updated_at").eq("user_id", user_id).limit(50)).await;
 
     let profile_out = if let Value::Object(mut p) = profile {
         let mut billing = match p.get("billing_details") {

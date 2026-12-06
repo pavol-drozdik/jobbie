@@ -9,7 +9,6 @@ export type AdminJobDetail = {
   status_label: string
   created_at: string
   updated_at: string | null
-  published_at: string | null
   public_url: string
   credits_spent: number
 }
@@ -43,7 +42,6 @@ export type ChatRoomListItem = {
   created_at: string | null
   updated_at: string | null
   last_message_at: string | null
-  last_message_type: string | null
 }
 
 export type UserBillingSnapshot = {

@@ -355,9 +355,6 @@ onMounted(() => void loadProfile())
               <Column header="Posledná správa">
                 <template #body="{ data: row }">{{ row.last_message_at ?? '—' }}</template>
               </Column>
-              <Column header="Typ">
-                <template #body="{ data: row }">{{ row.last_message_type ?? '—' }}</template>
-              </Column>
             </DataTable>
             <p v-else class="m-0 text-sm text-slate-500">Žiadne chat miestnosti.</p>
           </section>

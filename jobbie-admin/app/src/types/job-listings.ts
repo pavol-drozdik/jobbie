@@ -21,7 +21,6 @@ export type JobListingItem = {
   application_deadline: string | null
   expires_at: string | null
   created_at: string
-  published_at: string | null
   public_url: string
   description_excerpt: string
   facebook_posted: boolean

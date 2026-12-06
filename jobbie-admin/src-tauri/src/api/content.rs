@@ -100,7 +100,7 @@ async fn get_job(State(st): State<AppState>, h: HeaderMap, Path(id): Path<String
     let row = st
         .supabase
         .from("job_offers")
-        .select("id, title, owner_id, company_id, is_active, is_draft, is_deleted, created_at, updated_at, published_at")
+        .select("id, title, company_id, is_active, is_draft, is_deleted, created_at, updated_at")
         .eq("id", &id)
         .maybe_single()
         .execute()
@@ -136,7 +136,6 @@ async fn get_job(State(st): State<AppState>, h: HeaderMap, Path(id): Path<String
         "status_label": status,
         "created_at": str_or_empty(&row, "created_at"),
         "updated_at": or_null(&row, "updated_at"),
-        "published_at": or_null(&row, "published_at"),
         "public_url": format!("{}/app/jobs/{}", st.config.pwa_public_url(), rid),
         "credits_spent": credits,
     })))
@@ -253,9 +252,9 @@ async fn chat_rooms(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>
     let rooms = st
         .supabase
         .from("chat_rooms")
-        .select("id, company_id, individual_id, created_at, updated_at")
+        .select("id, company_id, individual_id, created_at")
         .or(&format!("company_id.eq.{user_id},individual_id.eq.{user_id}"))
-        .order("updated_at", false)
+        .order("created_at", false)
         .limit(cap)
         .execute()
         .await
@@ -267,7 +266,7 @@ async fn chat_rooms(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>
             let msg = st
                 .supabase
                 .from("chat_messages")
-                .select("id, created_at, message_type")
+                .select("id, created_at")
                 .eq("room_id", str_or_empty(&r, "id"))
                 .order("created_at", false)
                 .limit(1)
@@ -281,9 +280,10 @@ async fn chat_rooms(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>
                 "company_id": or_null(&r, "company_id"),
                 "individual_id": or_null(&r, "individual_id"),
                 "created_at": or_null(&r, "created_at"),
-                "updated_at": or_null(&r, "updated_at"),
+                // chat_rooms has no updated_at and message type lives inside the (encrypted) content, so
+                // "updated" is the last message time, or the room creation time when it has no messages.
+                "updated_at": if msg.is_null() { or_null(&r, "created_at") } else { or_null(&msg, "created_at") },
                 "last_message_at": or_null(&msg, "created_at"),
-                "last_message_type": or_null(&msg, "message_type"),
             })
         }
     }))

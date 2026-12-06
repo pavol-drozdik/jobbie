@@ -88,8 +88,6 @@ onMounted(() => void load())
         <dd class="m-0">{{ fmtNum(job.credits_spent) }}</dd>
         <dt class="text-slate-500">Vytvorené</dt>
         <dd class="m-0">{{ job.created_at }}</dd>
-        <dt class="text-slate-500">Publikované</dt>
-        <dd class="m-0">{{ job.published_at ?? '—' }}</dd>
       </dl>
       <div class="mt-4 flex flex-wrap gap-2">
         <Button
