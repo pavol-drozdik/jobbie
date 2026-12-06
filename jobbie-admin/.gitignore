@@ -10,3 +10,8 @@ app/.env.production.local
 *.log
 src-tauri/target/
 src-tauri/gen/schemas/
+
+# Leftovers from the old Electron app / local build output - never commit
+release/
+release-build-*/
+api/
