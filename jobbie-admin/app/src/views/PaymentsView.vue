@@ -118,6 +118,11 @@ function stripeLink(kind: 'events' | 'payments' | 'invoices', id: string | null 
   return id ? `${stripeBase.value}/${kind}/${encodeURIComponent(id)}` : null
 }
 
+/** Sums over > 1000 rows are lower bounds. */
+function partial(flag: boolean): string {
+  return flag ? '≥ ' : ''
+}
+
 function metaText(m: Record<string, unknown> | null): string {
   if (!m) return ''
   return Object.entries(m)
@@ -170,15 +175,15 @@ onMounted(() => {
       />
       <AdminStatCard
         label="Refundácie / spory (30 dní)"
-        :value="`${fmtNum(summary.financial_30d.refund?.count ?? 0)} / ${fmtNum(summary.financial_30d.dispute?.count ?? 0)}`"
-        :alert="(summary.financial_30d.dispute?.count ?? 0) > 0"
-        :hint="`${formatCents(summary.financial_30d.refund?.amount_cents ?? 0)} refundované · ${formatCents(summary.financial_30d.dispute?.amount_cents ?? 0)} v sporoch`"
+        :value="`${fmtNum(summary.financial_30d.refund.count)} / ${fmtNum(summary.financial_30d.dispute.count)}`"
+        :alert="summary.financial_30d.dispute.count > 0"
+        :hint="`${partial(summary.financial_30d.sum_partial)}${formatCents(summary.financial_30d.refund.amount_cents)} refundované · ${partial(summary.financial_30d.sum_partial)}${formatCents(summary.financial_30d.dispute.amount_cents)} v sporoch`"
       />
       <AdminStatCard
         label="Faktúry e-mailom"
         :value="fmtNum(summary.invoice_emails.stuck)"
         :alert="summary.invoice_emails.stuck > 0"
-        :hint="`zaseknuté (> ${summary.invoice_emails.stale_minutes} min) · odoslané 30 dní: ${fmtNum(summary.invoice_emails.sent_30d)} · kredity 30 dní: ${fmtNum(summary.fulfillments_30d.credits)} (${fmtNum(summary.fulfillments_30d.count)} platieb)`"
+        :hint="`zaseknuté (> ${summary.invoice_emails.stale_minutes} min) · odoslané 30 dní: ${fmtNum(summary.invoice_emails.sent_30d)} · kredity 30 dní: ${partial(summary.fulfillments_30d.sum_partial)}${fmtNum(summary.fulfillments_30d.credits)} (${fmtNum(summary.fulfillments_30d.count)} platieb)`"
       />
     </div>
 

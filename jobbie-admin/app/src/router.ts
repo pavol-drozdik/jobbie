@@ -83,6 +83,12 @@ export const router = createRouter({
       meta: { requiresAuth: true, title: 'Platby' },
     },
     {
+      path: '/subscriptions',
+      name: 'subscriptions',
+      component: () => import('./views/SubscriptionsView.vue'),
+      meta: { requiresAuth: true, title: 'Predplatné a cenník' },
+    },
+    {
       path: '/moderation',
       name: 'moderation',
       component: () => import('./views/ModerationView.vue'),

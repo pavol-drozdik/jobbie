@@ -49,7 +49,7 @@ fn query_error(what: &str, e: PgError) -> ApiError {
 }
 
 /// `https://dashboard.stripe.com` or `…/test` when `STRIPE_DASHBOARD_TEST_MODE=1` (staging).
-fn stripe_dashboard_base(st: &AppState) -> String {
+pub(crate) fn stripe_dashboard_base(st: &AppState) -> String {
     let test = matches!(st.config.get("STRIPE_DASHBOARD_TEST_MODE").as_deref(), Some("1") | Some("true"));
     if test {
         "https://dashboard.stripe.com/test".into()
@@ -105,30 +105,32 @@ async fn summary(State(st): State<AppState>, h: HeaderMap) -> ApiResult<Json<Val
         count(sb.from("billing_invoice_email_dispatches").select_count("stripe_invoice_id", true).eq("status", "sent").gte("sent_at", &month)),
     );
 
-    // Refund / dispute totals and fulfilled credits over 30 days (small tables; sum client-side).
-    let (fin, ful) = tokio::join!(
-        sb.from("stripe_financial_events").select("category, amount_cents, currency").gte("created_at", &month).limit(5000).execute(),
-        sb.from("stripe_credit_fulfillments").select("credits").gte("created_at", &month).limit(10000).execute(),
+    // Counts are exact; sums come from fetched rows, which PostgREST caps at `max_rows` (1000),
+    // so `sum_partial` says when a sum covers only part of the rows.
+    let fin_count = |cat: &str| sb.from("stripe_financial_events").select_count("id", true).eq("category", cat).gte("created_at", &month);
+    let (refund_n, dispute_n, ful_n, fin, ful) = tokio::join!(
+        count(fin_count("refund")),
+        count(fin_count("dispute")),
+        count(sb.from("stripe_credit_fulfillments").select_count("payment_intent_id", true).gte("created_at", &month)),
+        sb.from("stripe_financial_events").select("category, amount_cents").gte("created_at", &month).limit(1000).execute(),
+        sb.from("stripe_credit_fulfillments").select("credits").gte("created_at", &month).limit(1000).execute(),
     );
-    let mut financial = json!({});
-    for cat in FINANCIAL_CATEGORIES {
-        financial[cat] = json!({ "count": 0, "amount_cents": 0 });
-    }
-    if let Ok(r) = fin {
-        for row in rows(&r.data) {
-            let cat = row.get("category").and_then(|v| v.as_str()).unwrap_or("other").to_string();
-            let entry = financial.as_object_mut().unwrap().entry(cat).or_insert(json!({ "count": 0, "amount_cents": 0 }));
-            entry["count"] = json!(entry["count"].as_i64().unwrap_or(0) + 1);
-            entry["amount_cents"] = json!(entry["amount_cents"].as_i64().unwrap_or(0) + row.get("amount_cents").and_then(|v| v.as_i64()).unwrap_or(0));
-        }
-    }
-    let (ful_count, ful_credits) = match ful {
-        Ok(r) => {
-            let rs = rows(&r.data);
-            (rs.len() as i64, rs.iter().filter_map(|x| x.get("credits").and_then(|v| v.as_i64())).sum::<i64>())
-        }
-        Err(_) => (0, 0),
+    let fin_rows = fin.map(|r| rows(&r.data)).unwrap_or_default();
+    let sum_cat = |cat: &str| -> i64 {
+        fin_rows
+            .iter()
+            .filter(|r| r.get("category").and_then(|v| v.as_str()) == Some(cat))
+            .filter_map(|r| r.get("amount_cents").and_then(|v| v.as_i64()))
+            .sum()
     };
+    let financial = json!({
+        "refund": { "count": refund_n, "amount_cents": sum_cat("refund") },
+        "dispute": { "count": dispute_n, "amount_cents": sum_cat("dispute") },
+        "sum_partial": (fin_rows.len() as i64) < refund_n + dispute_n,
+    });
+    let ful_rows = ful.map(|r| rows(&r.data)).unwrap_or_default();
+    let ful_credits: i64 = ful_rows.iter().filter_map(|x| x.get("credits").and_then(|v| v.as_i64())).sum();
+    let ful_partial = (ful_rows.len() as i64) < ful_n;
 
     Ok(Json(json!({
         "webhooks_7d": { "received": received, "processing": processing, "processed": processed, "failed": failed },
@@ -136,7 +138,7 @@ async fn summary(State(st): State<AppState>, h: HeaderMap) -> ApiResult<Json<Val
         "webhooks_stuck": stuck,
         "webhook_stuck_minutes": WEBHOOK_STUCK_MINUTES,
         "financial_30d": financial,
-        "fulfillments_30d": { "count": ful_count, "credits": ful_credits },
+        "fulfillments_30d": { "count": ful_n, "credits": ful_credits, "sum_partial": ful_partial },
         "invoice_emails": { "stuck": invoices_stuck, "sent_30d": invoices_sent, "stale_minutes": INVOICE_STALE_MINUTES },
         "stripe_dashboard_base": stripe_dashboard_base(&st),
     })))

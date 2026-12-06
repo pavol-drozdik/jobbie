@@ -4,8 +4,13 @@ export type PaymentsSummary = {
   webhooks_failed_total: number
   webhooks_stuck: number
   webhook_stuck_minutes: number
-  financial_30d: Record<string, { count: number; amount_cents: number }>
-  fulfillments_30d: { count: number; credits: number }
+  /** Counts are exact; amount sums may cover only the first 1000 rows (`sum_partial`). */
+  financial_30d: {
+    refund: { count: number; amount_cents: number }
+    dispute: { count: number; amount_cents: number }
+    sum_partial: boolean
+  }
+  fulfillments_30d: { count: number; credits: number; sum_partial: boolean }
   invoice_emails: { stuck: number; sent_30d: number; stale_minutes: number }
   stripe_dashboard_base: string
 }
