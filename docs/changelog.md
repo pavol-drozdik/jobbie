@@ -1,4 +1,10 @@
-﻿## 2026-12-06 — CI: admin release builds on macos-15
+﻿## 2026-12-06 — CI: Dependabot noise reduced
+
+Why: Dependabot opened ~40 PRs at once; every failing check was an upgrade PR, none was a problem on `main`/`staging` (all runs there were green). The PWA/bullmq PRs failed at `npm ci` because Dependabot's regenerated lockfile was out of sync (`Missing: cac, commander, xml2js … from lock file`); the backend/Rust failures were real breaking changes from major bumps (stripe 23, pdfkit 0.21, getrandom 0.4, russh 0.65, …).
+
+- `dependabot.yml`: minor/patch grouped into one PR per area, majors (and 0.x minors for Rust) are ignored and done by hand, PR limits lowered, the Docker `node` image stays on its current major (22; Node 26 is not LTS).
+
+## 2026-12-06 — CI: admin release builds on macos-15
 
 Why: the `jobbie-admin-release` macOS job failed with `The configuration 'macos-14-arm64-us-default' is not supported` (GitHub no longer provides the `macos-14` image), so the release job (which needs both platforms) never published an installer. The matrix now uses `macos-15` (arm64; the universal Intel + Apple Silicon build is unchanged).
 

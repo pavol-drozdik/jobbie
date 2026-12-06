@@ -1,4 +1,9 @@
 version: 2
+
+# Policy: one grouped PR per area per week for minor/patch updates. Major versions are NOT
+# opened automatically - they need a planned migration (Nuxt 3→4, Stripe SDK, PrimeVue 5, …) and
+# Dependabot's regenerated lockfiles regularly fail `npm ci` on the runner. Bump a major by hand
+# on a branch when you decide to, then let Dependabot continue from there.
 updates:
   # Backend Nest API
   - package-ecosystem: npm
@@ -6,7 +11,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     labels:
       - dependencies
       - backend
@@ -17,9 +22,13 @@ updates:
       stripe:
         patterns:
           - 'stripe'
+      backend-minor-patch:
+        update-types: ['minor', 'patch']
+        exclude-patterns:
+          - '@nestjs/*'
+          - 'stripe'
     ignore:
-      # TypeScript 6 needs a dedicated Nest/Vue toolchain pass; stay on 5.x.
-      - dependency-name: 'typescript'
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
 
   # PWA (Nuxt)
@@ -28,7 +37,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     labels:
       - dependencies
       - frontend
@@ -39,12 +48,76 @@ updates:
       capacitor:
         patterns:
           - '@capacitor/*'
+      pwa-minor-patch:
+        update-types: ['minor', 'patch']
+        exclude-patterns:
+          - '@tiptap/*'
+          - '@capacitor/*'
     ignore:
-      # Capacitor 7/8 needs a dedicated migration; stay on 6.x until planned.
-      - dependency-name: '@capacitor/*'
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # TypeScript 6 needs a dedicated Nuxt/Vue toolchain pass; stay on 5.x.
-      - dependency-name: 'typescript'
+
+  # Desktop admin (Tauri): JS tooling, Vue UI, Rust crates
+  - package-ecosystem: npm
+    directory: /jobbie-admin
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - admin
+    groups:
+      admin-tooling:
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /jobbie-admin/app
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - admin
+    groups:
+      admin-ui:
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: cargo
+    directory: /jobbie-admin/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - admin
+    groups:
+      admin-rust:
+        update-types: ['minor', 'patch']
+    ignore:
+      # 0.x crates (russh, getrandom, base64, …) treat minors as breaking; bump by hand.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  # Backend container base image: stay on an even-numbered LTS Node line.
+  - package-ecosystem: docker
+    directory: /websupport-vps-deployment
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+      - infra
+    ignore:
+      - dependency-name: node
         update-types: ['version-update:semver-major']
 
   # GitHub Actions versions
@@ -56,60 +129,7 @@ updates:
     labels:
       - dependencies
       - ci
-
-  # Desktop admin (Tauri): JS tooling, Vue UI, Rust crates
-  - package-ecosystem: npm
-    directory: /jobbie-admin
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - admin
     groups:
-      tauri:
+      actions:
         patterns:
-          - '@tauri-apps/*'
-
-  - package-ecosystem: npm
-    directory: /jobbie-admin/app
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - admin
-    groups:
-      primevue:
-        patterns:
-          - 'primevue'
-          - '@primeuix/*'
-    ignore:
-      - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
-
-  - package-ecosystem: cargo
-    directory: /jobbie-admin/src-tauri
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-      - admin
-    groups:
-      tauri:
-        patterns:
-          - 'tauri*'
-
-  # Backend container base image
-  - package-ecosystem: docker
-    directory: /websupport-vps-deployment
-    schedule:
-      interval: weekly
-      day: monday
-    labels:
-      - dependencies
-      - infra
+          - '*'
