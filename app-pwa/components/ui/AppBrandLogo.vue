@@ -59,8 +59,8 @@ const logoDimensions = computed((): { width: number; height: number } => {
   }
   const imageClass = resolvedImageClass.value
   if (imageClass.includes('h-9')) {
-    return { width: 122, height: 36 }
+    return { width: 117, height: 36 }
   }
-  return { width: 108, height: 32 }
+  return { width: 104, height: 32 }
 })
 </script>

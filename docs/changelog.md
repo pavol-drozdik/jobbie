@@ -1,4 +1,10 @@
-﻿## 2026-12-06 — Admin: queries for columns that do not exist
+﻿## 2026-12-06 — New JOBBIE logo and favicon
+
+- Wordmark: new logo (`jobbielogo.svg`, white variant `jobbielogowhite.svg` for dark backgrounds) in the PWA and the admin. The files keep their names (so e-mail templates and JSON-LD keep working); they now wrap the new artwork. `AppBrandLogo` sizes adjusted to the new aspect ratio (≈3.26:1).
+- Favicon: supplied `favicon.ico` (16/32/48) used as `/favicon.ico` and `/favicon-48.png`; `favicon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` redrawn from the new "j" mark on the cream tile; admin desktop app icons (`src-tauri/icons`) updated too.
+- The old `npm run icons:generate` script still draws from `favicon.svg`; run it only if you want to regenerate the PNGs from the new SVG.
+
+## 2026-12-06 — Admin: queries for columns that do not exist
 
 Why: the Job listings export failed with `column job_offers.published_at does not exist`. I checked every `from(table).select(columns)` in the admin API against the production schema; five columns were wrong.
 

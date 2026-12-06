@@ -95,7 +95,7 @@ async function submitLogin() {
           <img
             :src="BRAND_LOGO_WHITE_PATH"
             alt="JOBBIE"
-            width="148"
+            width="144"
             height="44"
             class="h-9 w-auto max-w-[11rem]"
             decoding="async"
