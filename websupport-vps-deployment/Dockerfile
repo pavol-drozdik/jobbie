@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app/backend-ts
 COPY backend-ts/package.json backend-ts/package-lock.json ./
 # CI arm64 QEMU builds can hit transient npm registry resets — retry with backoff.
@@ -12,13 +12,13 @@ RUN npm config set fetch-retries 5 \
      done; \
      exit 1
 
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app/backend-ts
 COPY --from=deps /app/backend-ts/node_modules ./node_modules
 COPY backend-ts/ ./
 RUN npm run build
 
-FROM node:22-bookworm-slim AS prod-deps
+FROM node:26-bookworm-slim AS prod-deps
 WORKDIR /app/backend-ts
 COPY backend-ts/package.json backend-ts/package-lock.json ./
 RUN npm config set fetch-retries 5 \
@@ -31,7 +31,7 @@ RUN npm config set fetch-retries 5 \
      done; \
      exit 1
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app/backend-ts
 ENV NODE_ENV=production
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
