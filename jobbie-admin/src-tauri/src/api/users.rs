@@ -23,6 +23,7 @@ pub fn router() -> Router<AppState> {
         .route("/admin/users/{id}", get(detail))
         .route("/admin/users/{id}/billing", get(billing))
         .route("/admin/users/{id}/grant-credits", post(grant_credits))
+        .route("/admin/users/{id}/revoke-credits", post(revoke_credits))
         .route("/admin/users/{id}/export-data", post(export_data))
         .route("/admin/users/{id}/close-account", post(close_account))
         .route("/admin/users/{id}/suspend", post(suspend))
@@ -311,6 +312,57 @@ async fn grant_credits(State(st): State<AppState>, h: HeaderMap, Path(id): Path<
         .await
         .map_err(|e| {
             tracing::warn!("grant_credits failed: {}", e.message);
+            ApiError::unavailable(e.message)
+        })?;
+    Ok(Json(json!({ "balance_after": r.data.i64_("balance_after").unwrap_or(0) })))
+}
+
+/// Claw back credits (e.g. after a refund or abuse). Spends from the user's lots via
+/// `spend_credits`, so it fails with a clear message when the balance is too low.
+async fn revoke_credits(State(st): State<AppState>, h: HeaderMap, Path(id): Path<String>, body: Option<Json<Value>>) -> ApiResult<Json<Value>> {
+    let admin = authorize(&st, &h, Access::admin(&[Scope::Billing]).recent()).await?;
+    let id = uuid_param(&id)?;
+    st.throttle("users.revoke-credits", 20)?;
+    let m = body_obj(body);
+    let mut v = V::new();
+    let amount = v.req_int(&m, "amount", 1, 5000);
+    let reason = v.req_str(&m, "reason", 3, 500);
+    v.finish()?;
+    let reason = reason.trim().to_string();
+    if reason.chars().count() < 3 {
+        return Err(ApiError::bad_request("Reason is required (min 3 characters)."));
+    }
+    let audit_id = audit::record(
+        &st,
+        AuditEvent {
+            actor_user_id: Some(&admin.id),
+            event_type: "admin.credits.revoked",
+            subject_type: Some("profile"),
+            subject_id: Some(&id),
+            payload: json!({ "amount": amount, "reason": reason }),
+        },
+    )
+    .await;
+    let ref_id = format!("admin-clawback:{}:{}", admin.id, chrono::Utc::now().timestamp_millis());
+    let r = st
+        .supabase
+        .rpc(
+            "spend_credits",
+            json!({
+                "p_user_id": id,
+                "p_amount": amount,
+                "p_reason": format!("Admin clawback: {reason}"),
+                "p_ref_type": "admin_clawback",
+                "p_ref_id": ref_id,
+                "p_audit_event_id": audit_id,
+            }),
+        )
+        .await
+        .map_err(|e| {
+            if e.message.contains("INSUFFICIENT_CREDITS") {
+                return ApiError::bad_request("Používateľ nemá dosť kreditov na odpísanie tejto sumy.");
+            }
+            tracing::warn!("revoke_credits failed: {}", e.message);
             ApiError::unavailable(e.message)
         })?;
     Ok(Json(json!({ "balance_after": r.data.i64_("balance_after").unwrap_or(0) })))

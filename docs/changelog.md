@@ -1,4 +1,14 @@
-﻿## 2026-12-06 — Admin: jobs, API errors, uploads, credits, promotions, CV usage, job alerts, header search
+﻿## 2026-12-06 — Admin: refunds, webhook replay, credit clawback, invoice claim release
+
+Why: Payments was read-only; fixing a failed webhook, refunding a customer or taking back credits meant using the Stripe/Supabase dashboards without an audit trail.
+
+- **Admin API:** `POST /admin/payments/refund` (Stripe refund with idempotency key; credits are reversed by the existing `charge.refunded` webhook), `POST /admin/payments/webhooks/:id/replay` (signed re-delivery of a `failed` event to the main API), `POST /admin/payments/invoice-emails/:id/release` (drop a stale `sending` claim), `POST /admin/users/:id/revoke-credits` (clawback via `spend_credits`). Refund/replay/release require super_admin + recent login; all write audit events.
+- **Admin UI:** Platby → Refundovať / Opakovať / Uvoľniť; user detail → Odpísať kredity.
+- **Config:** new optional admin `.env` keys `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BACKEND_WEBHOOK_URL`.
+- **Tests:** Stripe signature + id validation unit tests; router-merge test still passes. Not exercised against live Stripe yet.
+- **Docs:** `docs/admin-desktop.md`.
+
+## 2026-12-06 — Admin: jobs, API errors, uploads, credits, promotions, CV usage, job alerts, header search
 
 Why: nothing in the admin warned when a cron or the API failed, and common support questions (credits, promotions, CV limits) needed the Supabase dashboard.
 

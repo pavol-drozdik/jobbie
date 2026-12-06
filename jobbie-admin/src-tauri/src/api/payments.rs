@@ -1,5 +1,11 @@
-//! `admin/payments` — Stripe pipeline health (read-only): webhook processing, credit
-//! fulfilments, refunds/disputes, and invoice e-mail delivery.
+//! `admin/payments` — Stripe pipeline health: webhook processing, credit fulfilments,
+//! refunds/disputes, and invoice e-mail delivery. Reads need the billing scope; the two
+//! actions (refund, webhook replay) need a super admin with a recent login and are audited.
+//!
+//! Refund → Stripe `POST /v1/refunds`; the main API's `charge.refunded` webhook then reverses
+//! credits and records the financial event, so this module never touches credits directly.
+//! Replay → re-fetches the event from Stripe, signs it with `STRIPE_WEBHOOK_SECRET` and POSTs it to
+//! `BACKEND_WEBHOOK_URL` (only for `failed` events, which the backend re-claims).
 //!
 //! Webhook `processing_status`: `received` → `processing` → `processed` | `failed`. A failed
 //! event is re-claimed when Stripe retries it; one stuck in `processing` (worker died) is not.
@@ -8,16 +14,18 @@
 
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
-use axum::routing::get;
+use axum::extract::Path;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::{Duration, Utc};
 use serde_json::{json, Value};
 
+use crate::audit::{self, AuditEvent};
 use crate::auth::{authorize, Access, Scope};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 use crate::supabase::{rows, PgError, Query as PgQuery};
-use crate::util::{clamp_num, ilike_term, iso, parse_iso, qp, Q};
+use crate::util::{body_obj, clamp_num, ilike_term, iso, parse_iso, qp, Q, V};
 
 const ACCESS: Access = Access::admin(&[Scope::Billing]);
 /// Mirrors `BillingInvoiceEmailService` stale-claim takeover.
@@ -37,6 +45,208 @@ pub fn router() -> Router<AppState> {
         .route("/admin/payments/financial-events", get(financial_events))
         .route("/admin/payments/fulfillments", get(fulfillments))
         .route("/admin/payments/invoice-emails", get(invoice_emails))
+        .route("/admin/payments/invoice-emails/{invoice_id}/release", post(release_invoice_claim))
+        .route("/admin/payments/refund", post(refund))
+        .route("/admin/payments/webhooks/{event_id}/replay", post(replay_webhook))
+}
+
+const ACTION: Access = Access::admin(&[Scope::Billing]).recent().super_admin();
+
+fn stripe_key(st: &AppState) -> ApiResult<String> {
+    st.config
+        .get("STRIPE_SECRET_KEY")
+        .ok_or_else(|| ApiError::unavailable("STRIPE_SECRET_KEY nie je nastavený v .env administrácie."))
+}
+
+fn stripe_id_ok(id: &str, prefix: &str) -> bool {
+    id.starts_with(prefix) && id.len() <= 80 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// `{ payment_intent_id, amount_cents?, reason, idempotency_key }` — omit `amount_cents` for a full refund.
+async fn refund(State(st): State<AppState>, h: HeaderMap, body: Option<Json<Value>>) -> ApiResult<Json<Value>> {
+    let admin = authorize(&st, &h, ACTION).await?;
+    st.throttle("payments.refund", 10)?;
+    let m = body_obj(body);
+    let mut v = V::new();
+    let pi = v.req_str(&m, "payment_intent_id", 4, 80);
+    let reason = v.req_str(&m, "reason", 3, 500);
+    let key = v.req_str(&m, "idempotency_key", 8, 80);
+    let amount = m.get("amount_cents").and_then(|x| x.as_i64());
+    if m.get("amount_cents").map_or(false, |x| !x.is_null()) && !amount.map_or(false, |a| a >= 1) {
+        v.err("amount_cents must be a positive integer");
+    }
+    v.finish()?;
+    if !stripe_id_ok(&pi, "pi_") {
+        return Err(ApiError::bad_request("payment_intent_id musí mať tvar pi_…"));
+    }
+    if !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err(ApiError::bad_request("Neplatný idempotency_key."));
+    }
+    let secret = stripe_key(&st)?;
+    let reason = reason.trim().to_string();
+
+    let audit_id = audit::record(
+        &st,
+        AuditEvent {
+            actor_user_id: Some(&admin.id),
+            event_type: "admin.payment.refund_requested",
+            subject_type: Some("payment_intent"),
+            subject_id: Some(&pi),
+            payload: json!({ "amount_cents": amount, "reason": reason }),
+        },
+    )
+    .await;
+
+    let mut form: Vec<(String, String)> = vec![
+        ("payment_intent".into(), pi.clone()),
+        ("reason".into(), "requested_by_customer".into()),
+        ("metadata[admin_reason]".into(), reason.chars().take(400).collect()),
+        ("metadata[admin_id]".into(), admin.id.clone()),
+    ];
+    if let Some(a) = amount {
+        form.push(("amount".into(), a.to_string()));
+    }
+    let res = st
+        .supabase
+        .http()
+        .post("https://api.stripe.com/v1/refunds")
+        .bearer_auth(secret)
+        .header("Idempotency-Key", format!("admin-refund:{key}"))
+        .form(&form)
+        .send()
+        .await
+        .map_err(|e| ApiError::unavailable(format!("Stripe nedostupný: {e}")))?;
+    let status = res.status();
+    let data: Value = res.json().await.unwrap_or(Value::Null);
+    if !status.is_success() {
+        let msg = data.pointer("/error/message").and_then(|x| x.as_str()).unwrap_or("Stripe odmietol refundáciu.");
+        tracing::warn!("Stripe refund {pi} failed: {status} {msg}");
+        return Err(ApiError::bad_request(format!("Stripe: {msg}")));
+    }
+    audit::record_detached(
+        &st,
+        &admin.id,
+        "admin.payment.refunded",
+        "payment_intent",
+        &pi,
+        json!({ "refund_id": data.get("id"), "amount_cents": data.get("amount"), "status": data.get("status"), "request_audit_id": audit_id }),
+    );
+    Ok(Json(json!({
+        "refund_id": data.get("id"),
+        "status": data.get("status"),
+        "amount_cents": data.get("amount"),
+        "currency": data.get("currency"),
+    })))
+}
+
+/// Delete a stale `sending` claim so the backend's next `invoice.*` delivery (Stripe retry or a
+/// webhook replay) sends the e-mail again. Refuses fresh claims and already-sent invoices.
+async fn release_invoice_claim(State(st): State<AppState>, h: HeaderMap, Path(invoice_id): Path<String>) -> ApiResult<Json<Value>> {
+    let admin = authorize(&st, &h, ACTION).await?;
+    st.throttle("payments.invoice-release", 20)?;
+    if !stripe_id_ok(&invoice_id, "in_") {
+        return Err(ApiError::bad_request("Neplatné ID faktúry."));
+    }
+    let cutoff = iso(Utc::now() - Duration::minutes(INVOICE_STALE_MINUTES));
+    let deleted = st
+        .supabase
+        .from("billing_invoice_email_dispatches")
+        .delete()
+        .eq("stripe_invoice_id", &invoice_id)
+        .eq("status", "sending")
+        .lt("claimed_at", &cutoff)
+        .select("stripe_invoice_id")
+        .execute()
+        .await
+        .map_err(|e| query_error("Invoice release", e))?;
+    if rows(&deleted.data).is_empty() {
+        return Err(ApiError::conflict("Claim neexistuje, nie je zaseknutý alebo je e-mail už odoslaný."));
+    }
+    audit::record_detached(&st, &admin.id, "admin.payment.invoice_claim_released", "invoice", &invoice_id, json!({}));
+    Ok(Json(json!({ "released": true })))
+}
+
+/// Stripe signature header value for `payload` (`t=…,v1=hex(hmac_sha256(secret, "{t}.{payload}"))`).
+pub(crate) fn stripe_signature(secret: &str, timestamp: i64, payload: &str) -> String {
+    use hmac::{Hmac, Mac};
+    use sha2::Sha256;
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("hmac accepts any key length");
+    mac.update(format!("{timestamp}.{payload}").as_bytes());
+    format!("t={timestamp},v1={}", hex::encode(mac.finalize().into_bytes()))
+}
+
+async fn replay_webhook(State(st): State<AppState>, h: HeaderMap, Path(event_id): Path<String>) -> ApiResult<Json<Value>> {
+    let admin = authorize(&st, &h, ACTION).await?;
+    st.throttle("payments.webhook-replay", 20)?;
+    if !stripe_id_ok(&event_id, "evt_") {
+        return Err(ApiError::bad_request("Neplatné ID udalosti."));
+    }
+    let secret = stripe_key(&st)?;
+    let whsec = st
+        .config
+        .get("STRIPE_WEBHOOK_SECRET")
+        .ok_or_else(|| ApiError::unavailable("STRIPE_WEBHOOK_SECRET nie je nastavený v .env administrácie."))?;
+    let target = st
+        .config
+        .get("BACKEND_WEBHOOK_URL")
+        .ok_or_else(|| ApiError::unavailable("BACKEND_WEBHOOK_URL nie je nastavený (napr. https://api.jobbie.sk/api/payments/webhook)."))?;
+    if !target.starts_with("https://") && !target.starts_with("http://localhost") && !target.starts_with("http://127.0.0.1") {
+        return Err(ApiError::bad_request("BACKEND_WEBHOOK_URL musí používať https."));
+    }
+
+    let row = st
+        .supabase
+        .from("stripe_webhook_events")
+        .select("stripe_event_id, processing_status")
+        .eq("stripe_event_id", &event_id)
+        .maybe_single()
+        .execute()
+        .await
+        .map_err(|e| query_error("Webhook", e))?
+        .data;
+    match row.get("processing_status").and_then(|x| x.as_str()) {
+        None => return Err(ApiError::not_found("Udalosť neexistuje.")),
+        Some("failed") => {}
+        Some(other) => {
+            return Err(ApiError::conflict(format!(
+                "Opakovať možno len udalosti v stave failed (aktuálne: {other}); backend by ich ignoroval."
+            )))
+        }
+    }
+
+    let http = st.supabase.http();
+    let fetched = http
+        .get(format!("https://api.stripe.com/v1/events/{event_id}"))
+        .bearer_auth(secret)
+        .send()
+        .await
+        .map_err(|e| ApiError::unavailable(format!("Stripe nedostupný: {e}")))?;
+    if !fetched.status().is_success() {
+        return Err(ApiError::bad_request("Stripe udalosť nenašiel (staršia ako 30 dní?)."));
+    }
+    let payload = fetched.text().await.map_err(|e| ApiError::unavailable(e.to_string()))?;
+    let sig = stripe_signature(&whsec, Utc::now().timestamp(), &payload);
+    let resp = http
+        .post(&target)
+        .header("Content-Type", "application/json")
+        .header("Stripe-Signature", sig)
+        .body(payload)
+        .send()
+        .await
+        .map_err(|e| ApiError::unavailable(format!("Backend nedostupný: {e}")))?;
+    let http_status = resp.status().as_u16();
+    audit::record_detached(
+        &st,
+        &admin.id,
+        "admin.payment.webhook_replayed",
+        "stripe_event",
+        &event_id,
+        json!({ "backend_http_status": http_status }),
+    );
+    if !resp.status().is_success() {
+        return Err(ApiError::bad_request(format!("Backend vrátil HTTP {http_status}; pozri stav udalosti.")));
+    }
+    Ok(Json(json!({ "replayed": true, "backend_http_status": http_status })))
 }
 
 fn query_error(what: &str, e: PgError) -> ApiError {
@@ -208,6 +418,21 @@ async fn invoice_emails(State(st): State<AppState>, h: HeaderMap, Query(q): Quer
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stripe_signature_is_deterministic_and_keyed() {
+        let a = stripe_signature("whsec_x", 1700000000, "{}");
+        assert!(a.starts_with("t=1700000000,v1="));
+        assert_eq!(a, stripe_signature("whsec_x", 1700000000, "{}"));
+        assert_ne!(a, stripe_signature("whsec_y", 1700000000, "{}"));
+    }
+
+    #[test]
+    fn stripe_ids_are_validated() {
+        assert!(stripe_id_ok("pi_3Abc123", "pi_"));
+        assert!(!stripe_id_ok("pi_3Abc/../x", "pi_"));
+        assert!(!stripe_id_ok("evt_1", "pi_"));
+    }
 
     #[test]
     fn allowed_only_passes_known_values() {

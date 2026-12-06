@@ -13,6 +13,7 @@ import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import { adminApi } from '../composables/adminApi'
+import { formatAdminApiError } from '../utils/format-admin-api-error'
 import { useAdminAuth } from '../composables/adminAuth'
 import { ADMIN_API_BASE_URL } from '../config/admin-api-url'
 import { useConfirm } from '../composables/useConfirm'
@@ -115,6 +116,32 @@ async function grantCredits() {
   }
 }
 
+async function revokeCredits() {
+  if (grantReason.value.trim().length < 3) {
+    message.value = 'Pre odpísanie kreditov zadajte dôvod (min. 3 znaky).'
+    return
+  }
+  const ok = await confirm({
+    title: 'Odpísať kredity',
+    message: `Odpísať ${grantAmount.value} kreditov z účtu? Akcia sa zapíše do auditu.`,
+    confirmLabel: 'Odpísať',
+    danger: true,
+  })
+  if (!ok) return
+  const res = await adminApi(`/admin/users/${id.value}/revoke-credits`, {
+    method: 'POST',
+    body: { amount: grantAmount.value, reason: grantReason.value.trim() },
+  })
+  message.value = res.ok
+    ? `Kredity odpísané. Zostatok: ${(res.data as { balance_after?: number })?.balance_after ?? '?'}.`
+    : formatAdminApiError(res.status, res.body).message
+  if (res.ok) {
+    await loadProfile()
+    billing.value = null
+    if (tab.value === 'billing') await loadBilling()
+  }
+}
+
 async function exportData() {
   const ok = await confirm({
     title: 'Export údajov',
@@ -209,6 +236,7 @@ onMounted(() => void loadProfile())
               />
               <InputText v-model="grantReason" class="min-w-48 flex-1" placeholder="Dôvod grantu" />
               <Button label="Grant kreditov" @click="grantCredits" />
+              <Button label="Odpísať kredity" severity="danger" outlined @click="revokeCredits" />
             </div>
             <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
               <Button label="Export GDPR (ZIP)" severity="secondary" @click="exportData" />
