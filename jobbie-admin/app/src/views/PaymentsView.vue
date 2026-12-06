@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
+import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -17,6 +18,7 @@ import Tag from 'primevue/tag'
 import AdminPageHeader from '../components/layout/AdminPageHeader.vue'
 import AdminStatCard from '../components/AdminStatCard.vue'
 import { adminApi } from '../composables/adminApi'
+import { useConfirm } from '../composables/useConfirm'
 import { useCursorList } from '../composables/useCursorList'
 import type {
   FinancialEventRow,
@@ -29,6 +31,9 @@ import { fmtNum } from '../utils/analytics-format'
 import { formatAuditTime } from '../utils/audit-format'
 import { formatAdminApiError } from '../utils/format-admin-api-error'
 import { formatCents, profileLabel } from '../utils/money-format'
+
+const { confirm } = useConfirm()
+const actionMessage = ref<{ severity: 'success' | 'error'; text: string } | null>(null)
 
 type TabId = 'webhooks' | 'financial' | 'fulfillments' | 'invoices'
 
@@ -107,6 +112,88 @@ function refreshAll() {
   ensureTab(tab.value)
 }
 
+async function replayWebhook(eventId: string) {
+  const ok = await confirm({
+    title: 'Opakovať webhook',
+    message: `Znova doručiť ${eventId} backendu? Spracuje sa rovnako ako pri retry zo Stripe.`,
+    confirmLabel: 'Opakovať',
+  })
+  if (!ok) return
+  actionMessage.value = null
+  const res = await adminApi(`/admin/payments/webhooks/${encodeURIComponent(eventId)}/replay`, { method: 'POST' })
+  actionMessage.value = res.ok
+    ? { severity: 'success', text: `Webhook ${eventId} bol znova doručený.` }
+    : { severity: 'error', text: formatAdminApiError(res.status, res.body).message }
+  if (res.ok) refreshAll()
+}
+
+async function releaseInvoice(invoiceId: string) {
+  const ok = await confirm({
+    title: 'Uvoľniť zaseknutú faktúru',
+    message: `Zmazať zaseknutý claim ${invoiceId}? E-mail sa odošle pri ďalšom doručení udalosti zo Stripe (alebo po opakovaní webhooku).`,
+    confirmLabel: 'Uvoľniť',
+  })
+  if (!ok) return
+  actionMessage.value = null
+  const res = await adminApi(`/admin/payments/invoice-emails/${encodeURIComponent(invoiceId)}/release`, { method: 'POST' })
+  actionMessage.value = res.ok
+    ? { severity: 'success', text: `Claim ${invoiceId} uvoľnený.` }
+    : { severity: 'error', text: formatAdminApiError(res.status, res.body).message }
+  if (res.ok) refreshAll()
+}
+
+const refundTarget = ref<FulfillmentRow | null>(null)
+const refundAmount = ref<number | null>(null)
+const refundReason = ref('')
+const refundKey = ref('')
+const refundBusy = ref(false)
+const refundError = ref<string | null>(null)
+
+function openRefund(row: FulfillmentRow) {
+  refundTarget.value = row
+  refundAmount.value = null
+  refundReason.value = ''
+  refundError.value = null
+  // One key per dialog open: a double click or retry can never refund twice.
+  refundKey.value = crypto.randomUUID()
+}
+
+async function submitRefund() {
+  const row = refundTarget.value
+  if (!row || refundBusy.value) return
+  if (refundReason.value.trim().length < 3) {
+    refundError.value = 'Zadajte dôvod (min. 3 znaky).'
+    return
+  }
+  const cents = refundAmount.value != null ? Math.round(refundAmount.value * 100) : null
+  const ok = await confirm({
+    title: 'Refundovať platbu',
+    message: `${cents != null ? formatCents(cents, 'eur') : 'Celú sumu'} sa vráti zákazníkovi cez Stripe a kredity sa odpíšu. Pokračovať?`,
+    confirmLabel: 'Refundovať',
+    danger: true,
+  })
+  if (!ok) return
+  refundBusy.value = true
+  refundError.value = null
+  const res = await adminApi<{ refund_id: string }>('/admin/payments/refund', {
+    method: 'POST',
+    body: {
+      payment_intent_id: row.payment_intent_id,
+      reason: refundReason.value.trim(),
+      idempotency_key: refundKey.value,
+      ...(cents != null ? { amount_cents: cents } : {}),
+    },
+  })
+  refundBusy.value = false
+  if (!res.ok) {
+    refundError.value = formatAdminApiError(res.status, res.body).message
+    return
+  }
+  refundTarget.value = null
+  actionMessage.value = { severity: 'success', text: `Refundácia ${res.data.refund_id} bola vytvorená. Kredity sa odpíšu po webhooku zo Stripe.` }
+  refreshAll()
+}
+
 const statusSeverity: Record<string, string> = {
   failed: 'danger',
   processing: 'warn',
@@ -149,9 +236,10 @@ onMounted(() => {
 
 <template>
   <div class="admin-page">
+    <Message v-if="actionMessage" :severity="actionMessage.severity" :closable="true" class="mb-3" @close="actionMessage = null">{{ actionMessage.text }}</Message>
     <AdminPageHeader
       title="Platby"
-      subtitle="Stav spracovania Stripe: webhooky, pripísané kredity, refundácie a spory, e-maily s faktúrami. Len na čítanie — opravy robte v Stripe alebo cez Podporu."
+      subtitle="Stav spracovania Stripe: webhooky, pripísané kredity, refundácie a spory, e-maily s faktúrami. Refundácie a opakovanie webhookov len pre super admina."
     >
       <template #actions>
         <Button label="Obnoviť" icon="pi pi-refresh" size="small" severity="secondary" @click="refreshAll" />
@@ -231,6 +319,11 @@ onMounted(() => {
                 </a>
               </template>
             </Column>
+            <Column header="">
+              <template #body="{ data: row }">
+                <Button v-if="row.processing_status === 'failed'" label="Opakovať" icon="pi pi-replay" size="small" severity="secondary" text @click="replayWebhook(row.stripe_event_id)" />
+              </template>
+            </Column>
           </DataTable>
           <div v-if="webhooks.hasMore.value" class="mt-3 flex justify-center">
             <Button label="Načítať viac" severity="secondary" size="small" :loading="webhooks.loadingMore.value" @click="webhooks.loadMore()" />
@@ -297,6 +390,11 @@ onMounted(() => {
                 </a>
               </template>
             </Column>
+            <Column header="">
+              <template #body="{ data: row }">
+                <Button label="Refundovať" icon="pi pi-undo" size="small" severity="danger" text @click="openRefund(row)" />
+              </template>
+            </Column>
           </DataTable>
           <div v-if="fulfillments.hasMore.value" class="mt-3 flex justify-center">
             <Button label="Načítať viac" severity="secondary" size="small" :loading="fulfillments.loadingMore.value" @click="fulfillments.loadMore()" />
@@ -330,6 +428,11 @@ onMounted(() => {
                 </a>
               </template>
             </Column>
+            <Column header="">
+              <template #body="{ data: row }">
+                <Button v-if="row.status === 'sending'" label="Uvoľniť" icon="pi pi-unlock" size="small" severity="secondary" text @click="releaseInvoice(row.stripe_invoice_id)" />
+              </template>
+            </Column>
           </DataTable>
           <div v-if="invoices.hasMore.value" class="mt-3 flex justify-center">
             <Button label="Načítať viac" severity="secondary" size="small" :loading="invoices.loadingMore.value" @click="invoices.loadMore()" />
@@ -338,4 +441,24 @@ onMounted(() => {
       </TabPanels>
     </Tabs>
   </div>
+  <Dialog :visible="refundTarget !== null" modal header="Refundovať platbu" :style="{ width: '28rem' }" @update:visible="(v: boolean) => { if (!v) refundTarget = null }">
+    <div v-if="refundTarget" class="flex flex-col gap-3">
+      <p class="m-0 text-sm text-slate-600">
+        <span class="mono">{{ refundTarget.payment_intent_id }}</span> · {{ fmtNum(refundTarget.credits) }} kreditov
+      </p>
+      <label class="flex flex-col gap-1 text-sm">
+        Suma v € (prázdne = celá platba)
+        <InputText :model-value="refundAmount == null ? '' : String(refundAmount)" type="number" min="0" step="0.01" @update:model-value="refundAmount = $event ? Number($event) : null" />
+      </label>
+      <label class="flex flex-col gap-1 text-sm">
+        Dôvod (ide do auditu)
+        <InputText v-model="refundReason" />
+      </label>
+      <Message v-if="refundError" severity="error" :closable="false">{{ refundError }}</Message>
+    </div>
+    <template #footer>
+      <Button label="Zrušiť" severity="secondary" text @click="refundTarget = null" />
+      <Button label="Refundovať" severity="danger" :loading="refundBusy" @click="submitRefund" />
+    </template>
+  </Dialog>
 </template>
