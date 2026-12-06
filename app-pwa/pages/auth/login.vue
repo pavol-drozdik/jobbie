@@ -461,11 +461,28 @@ async function runPasswordLogin(): Promise<void> {
 
     setAuthRememberMePreference(rememberMe.value)
     setAuthLoginBootstrap(true)
-    const { data: signInData, error: e } = await supabase.auth.signInWithPassword({
-      email: email.value.trim(),
-      password: password.value,
-      options: supabaseCaptchaOptions(captchaForSupabase || loginCaptchaToken.value),
-    })
+    const signInWith = (captchaToken: string) =>
+      supabase.auth.signInWithPassword({
+        email: email.value.trim(),
+        password: password.value,
+        options: supabaseCaptchaOptions(captchaToken),
+      })
+    let signInResult = await signInWith(captchaForSupabase || loginCaptchaToken.value)
+    // Turnstile tokens are single-use and expire after ~5 min ("timeout-or-duplicate"). Supabase
+    // checks the captcha before the password, so a captcha failure never counts as a bad login:
+    // fetch a fresh token and retry once instead of making the user click again.
+    if (
+      signInResult.error &&
+      turnstileEnabled.value &&
+      isCaptchaLoginError(signInResult.error.code, signInResult.error.message)
+    ) {
+      const retryToken = await loginTurnstileRef.value?.refreshToken?.()
+      if (retryToken) {
+        loginCaptchaToken.value = retryToken
+        signInResult = await signInWith(retryToken)
+      }
+    }
+    const { data: signInData, error: e } = signInResult
     if (e) {
       loginFailedOnce.value = true
       captchaRequired.value = true

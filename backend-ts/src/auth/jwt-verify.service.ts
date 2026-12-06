@@ -13,6 +13,9 @@ import { effectiveAppRoleForScopes, mergeScopesForUser } from './scopes';
 import { ProfileAuthCacheService } from './profile-auth-cache.service';
 
 const JWKS_CACHE_TTL_MS = 5 * 60 * 1000;
+/** How long a "has verified TOTP" lookup is reused for aal1 tokens (keeps admin-API calls rare). */
+const MFA_FACTOR_CACHE_TTL_MS = 60 * 1000;
+const MFA_FACTOR_CACHE_MAX = 5000;
 
 type ProfileRow = {
   role: string;
@@ -71,12 +74,68 @@ function toAppRole(value: string | null | undefined): AppRole {
 @Injectable()
 export class JwtVerifyService {
   private jwksClient: JwksClient | null = null;
+  private readonly mfaFactorCache = new Map<
+    string,
+    { hasTotp: boolean; expiresAt: number }
+  >();
 
   constructor(
     private config: ConfigService,
     private supabase: SupabaseService,
     private profileAuthCache: ProfileAuthCacheService,
   ) {}
+
+  /**
+   * A user with a verified TOTP factor is only fully authenticated at `aal2`. A Supabase session
+   * that is still `aal1` (e.g. right after Google sign-in, before the code is entered) must not be
+   * accepted by the API - otherwise the 2FA step is only a client-side redirect and can be skipped.
+   *
+   * Fails closed: if the factor lookup errors, an `aal1` token is rejected.
+   */
+  async requiresMfaUpgrade(
+    userId: string,
+    aal: AuthenticatorAssuranceLevel,
+  ): Promise<boolean> {
+    if (aal === 'aal2') return false;
+    const now = Date.now();
+    const cached = this.mfaFactorCache.get(userId);
+    if (cached && cached.expiresAt > now) return cached.hasTotp;
+
+    const admin = this.supabase.getClient().auth.admin as {
+      mfa?: {
+        listFactors: (params: { userId: string }) => Promise<{
+          data: {
+            factors?: Array<{ factor_type?: string; status?: string }>;
+          } | null;
+          error: { message: string } | null;
+        }>;
+      };
+    };
+    if (!admin.mfa?.listFactors) return true;
+    let hasTotp: boolean;
+    try {
+      const { data, error } = await admin.mfa.listFactors({ userId });
+      if (error) return true;
+      hasTotp = (data?.factors ?? []).some(
+        (f) => f.factor_type === 'totp' && f.status === 'verified',
+      );
+    } catch {
+      return true;
+    }
+    if (this.mfaFactorCache.size >= MFA_FACTOR_CACHE_MAX) {
+      for (const [key, value] of this.mfaFactorCache) {
+        if (value.expiresAt <= now) this.mfaFactorCache.delete(key);
+      }
+      if (this.mfaFactorCache.size >= MFA_FACTOR_CACHE_MAX) {
+        this.mfaFactorCache.clear();
+      }
+    }
+    this.mfaFactorCache.set(userId, {
+      hasTotp,
+      expiresAt: now + MFA_FACTOR_CACHE_TTL_MS,
+    });
+    return hasTotp;
+  }
 
   /** Drop cached profile auth (e.g. after admin suspend). */
   invalidateProfileCache(userId: string): void {
@@ -252,6 +311,7 @@ export class JwtVerifyService {
   async verifyToken(token: string | undefined): Promise<CurrentUser | null> {
     const claims = await this.verifyTokenClaims(token);
     if (!claims) return null;
+    if (await this.requiresMfaUpgrade(claims.sub, claims.aal)) return null;
     const profileAuth = await this.loadProfileAuth(claims.sub);
     return {
       id: claims.sub,

@@ -1,4 +1,13 @@
-﻿## 2026-12-06 — CI: workflow hardening and fixes
+﻿## 2026-12-06 — Auth: 2FA bypass after Google sign-in, captcha retry
+
+Why: (1) after signing in with Google, a user with 2FA enrolled was sent to the code page, but clicking "Späť na prihlásenie" logged them in without the code. (2) Password login sometimes failed with a captcha error.
+
+- **Security fix — API accepted `aal1` sessions for MFA users.** The 2FA step was only a client redirect: the half-authenticated Supabase session stayed in the browser and the auth plugin used it to load the profile; the backend accepted any valid JWT. `JwtVerifyService.verifyToken` now rejects an `aal1` token when the user has a verified TOTP factor (`requiresMfaUpgrade`: admin-API lookup, 60 s cache, fails closed on errors, errors are not cached). Covers the Bearer/cookie guards, `POST /auth/session` and the chat gateway. Tests in `jwt-verify-mfa.spec.ts`.
+- **PWA:** "Späť na prihlásenie" on `/auth/mfa` now signs the half-finished session out locally.
+- **Captcha:** Supabase auth logs showed `captcha protection: request disallowed (timeout-or-duplicate)` — a Turnstile token that was already used or older than ~5 min. The password login now fetches a fresh token and retries once automatically (Supabase checks the captcha before the password, so this never counts as a failed login).
+- **Note:** users with TOTP who are signed in at `aal1` (e.g. an old Google session that never entered the code) will be asked to sign in again.
+
+## 2026-12-06 — CI: workflow hardening and fixes
 
 Why: audit of every GitHub Actions file. One workflow could not pass on a clean checkout, several interpolated untrusted input into shell, and the new admin app had no PR checks.
 

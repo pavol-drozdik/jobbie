@@ -55,12 +55,13 @@
           </button>
         </form>
 
-        <NuxtLink
-          to="/auth/login"
+        <a
+          href="/auth/login"
           class="text-center text-base font-semibold text-marketing-green no-underline transition-opacity duration-150 hover:opacity-75"
+          @click.prevent="cancelMfaAndReturnToLogin"
         >
           Späť na prihlásenie
-        </NuxtLink>
+        </a>
         <AuthLegalFooter class="mt-6" />
       </div>
     </div>
@@ -115,6 +116,19 @@ onMounted(async () => {
     factorsLoading.value = false
   }
 })
+
+/**
+ * Leaving without the code must not leave a half-authenticated (aal1) Supabase session behind:
+ * drop it locally so the login page starts from a signed-out state.
+ */
+async function cancelMfaAndReturnToLogin(): Promise<void> {
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    /* the server also rejects aal1 sessions for MFA users; navigation must still happen */
+  }
+  await navigateTo('/auth/login', { replace: true })
+}
 
 async function handleVerify(): Promise<void> {
   const fid = totpFactorId.value
