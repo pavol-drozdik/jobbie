@@ -1,4 +1,16 @@
-﻿## 2026-12-06 — CI: pin backend-ghcr runners to Ubuntu 24.04
+﻿## 2026-12-06 — Admin: Payments, Subscriptions & pricing, Security, Newsletter screens
+
+Why: these areas were only reachable through the Supabase / Stripe dashboards.
+
+- **Platby** (`/payments`): Stripe webhook health (failed, stuck in `processing`), refunds/disputes, credit fulfilments, stuck invoice e-mails; links to the Stripe dashboard (`STRIPE_DASHBOARD_TEST_MODE=1` for staging).
+- **Predplatné a cenník** (`/subscriptions`): subscription list and filters, per-plan counts and MRR; plans / credit packs with an audited show/hide toggle (prices stay a DB + Stripe change).
+- **Bezpečnosť** (`/security`): sign-in events, lockouts with audited unlock; user detail → **Relácie** with revoke-all sessions (recent login, audited).
+- **Newsletter** (`/newsletter`): subscribers, MailerLite sync status, consenting-only CSV export (recent login, audited), consent withdrawal.
+- **Fix:** admin CSV exports (job listings, contract withdrawals) silently stopped at 1000 rows (PostgREST `max_rows`); they now page (`supabase::fetch_all`). Summary counts use exact `count` queries.
+- Shared UI: `useCursorList` composable, `AdminStatCard`. New **Financie** nav group. Test: merged admin router has no overlapping routes.
+- **Docs:** `docs/admin-desktop.md`.
+
+## 2026-12-06 — CI: pin backend-ghcr runners to Ubuntu 24.04
 
 Why: `backend-ghcr` (build image + deploy to staging/production) failed at **Install Playwright browsers** since GitHub moved `ubuntu-latest` to Ubuntu 26.04: `Playwright does not support chromium-headless-shell on ubuntu26.04-x64` (Playwright 1.60). Staging and production backend deploys were skipped from `139b458` onward.
 

@@ -87,6 +87,21 @@ App icons: `jobbie-admin/build/icon.{svg,icns,ico}` → copied to `src-tauri/ico
 | GET | `/api/admin/job-listings` (published job offers; `facebook`: `all` \| `posted` \| `not_posted`, `from`, `to` on `created_at`, `city`, `q` title/employer, cursor; `support` scope) |
 | GET | `/api/admin/job-listings/export` (`format`: `csv` \| `json`; same filters; max 10 000 rows; audit `job_listings.exported`) |
 | POST | `/api/admin/job-listings/facebook` (`ids` ≤ 500 UUIDs, `posted` bool, optional `post_url` https; upsert/delete `job_offer_facebook_posts`; audit `job_listings.facebook_marked` / `_unmarked`) |
+| GET | `/api/admin/payments/summary` (webhooks 7d by status, stuck > 10 min, refunds/disputes 30d, credit fulfilments 30d, stuck invoice e-mails; `billing` scope) |
+| GET | `/api/admin/payments/webhooks` (`status`: `received` \| `processing` \| `processed` \| `failed`, `stuck=1`, `type` prefix, cursor) |
+| GET | `/api/admin/payments/financial-events` (`category`: `refund` \| `dispute`, cursor) |
+| GET | `/api/admin/payments/fulfillments` (cursor) |
+| GET | `/api/admin/payments/invoice-emails` (`status`: `sending` \| `sent`, `stuck=1`, cursor; needs migration `20261205140000`) |
+| GET | `/api/admin/subscriptions` (`status`, `plan_id`, `paid=1`, `cancel_at_period_end=1`, cursor; `billing` scope) |
+| GET | `/api/admin/billing/catalog` (credit packs, plans, exact per-plan subscription counts) |
+| POST | `/api/admin/billing/plans/:id/active`, `/api/admin/billing/credit-packs/:id/active` (`active` bool; recent login; audit `billing_catalog.activated` / `.deactivated`) |
+| GET | `/api/admin/security/summary`, `/api/admin/security/events` (`result`: `failed` \| `success`, `email`, `kind`, `ip`, cursor), `/api/admin/security/lockouts` (`all=1`; `users` scope) |
+| POST | `/api/admin/security/lockouts/unlock` (`email`; resets `login_attempt_counters`; audit `security.login_unlocked`) |
+| GET | `/api/admin/users/:id/sessions` (BFF `api_user_sessions` + `user_device_sessions`, newest 50 each) |
+| POST | `/api/admin/users/:id/revoke-sessions` (revoke all active BFF sessions; recent login; audit `security.sessions_revoked`) |
+| GET | `/api/admin/newsletter/summary`, `/api/admin/newsletter/subscribers` (`consent`: `yes` (default) \| `no` \| `all`, `status`, `q`, cursor; `notifications` scope) |
+| GET | `/api/admin/newsletter/export` (CSV, same filters; recent login; audit `newsletter.exported`) |
+| POST | `/api/admin/newsletter/withdraw-consent` (`email`; sets `consent=false`; audit `newsletter.consent_withdrawn`) |
 | GET | `/api/admin/blog` |
 | GET | `/api/admin/blog/:id` |
 | POST | `/api/admin/blog` |
@@ -114,6 +129,16 @@ User-facing content reports remain on the main API: `POST /api/reports`. Public 
 **Odstúpenie od zmluvy** (`/contract-withdrawals`): list of consumer withdrawal requests from `/odstupenie-od-zmluvy`; filters by status/date/search; CSV/JSON export (current filters, recent login); per-row status dropdown (pending / approved / rejected) with step-up on PATCH.
 
 **Export ponúk** (`/job-listings`): published job offers (same rules as the public `job_offers_public` view: active, not draft/deleted, employer account open) for sharing on the JOBBIE Facebook page. Filters: created period, Facebook status (default **Ešte nezverejnené na FB**), city, title/employer search. CSV (UTF-8 BOM for Excel; spreadsheet-formula cells neutralised) or JSON export of all matching rows with public `/ponuka/:id` URL and a 280-character plain-text description excerpt. Tick rows → **Označiť ako zverejnené na FB** / **Zrušiť označenie**; per-row copy link. Posting state lives in `job_offer_facebook_posts` (migration `20261205150000_job_offer_facebook_posts.sql`, service_role only).
+
+**Platby** (`/payments`, Financie, `billing` scope): read-only Stripe pipeline health — failed and stuck webhooks (Stripe does not resend one stuck in `processing`), refunds and disputes, credit fulfilments per payment (links to Support → user), invoice e-mails stuck in `sending` past the 15-minute takeover. Each id links to the Stripe dashboard; set `STRIPE_DASHBOARD_TEST_MODE=1` in the admin `.env` for a test-mode (staging) project.
+
+**Predplatné a cenník** (`/subscriptions`, `billing` scope): subscriptions with status/plan/paid/canceling filters; per-plan active / canceling / past-due counts and MRR from active plans. **Cenník** tab lists plans and credit packs with a show/hide toggle (`active`; recent login; audited). Prices, credits and Stripe price ids are not editable here — they change in the DB together with Stripe. Hidden items disappear from the PWA pricing page within the Nest catalog cache TTL (10 min); existing subscribers keep their plan.
+
+**Bezpečnosť** (`/security`, `users` scope): sign-in events from `auth_security_events` (failed / successful, e-mail, IP filters), lockouts from `login_attempt_counters` (Nest: 5 failures → 30 min) with **Odblokovať**. Per-user sessions are on the user detail → **Relácie** tab: BFF sessions and known devices, **Odhlásiť zo všetkých zariadení** (revokes `api_user_sessions` like the PWA's "log out everywhere"; does not ban the account — use suspend for that).
+
+**Newsletter** (`/newsletter`, `notifications` scope): subscribers with MailerLite sync status (`failed` rows are retried by the Nest cron); CSV export of the current filter (default consenting only; recent login; audited); **Odvolať súhlas** for GDPR objections — also unsubscribe the contact in MailerLite, which the admin app does not call.
+
+**Large exports:** PostgREST caps a response at `max_rows` (1000). Exports page through with `supabase::fetch_all`; the job listings and contract withdrawal exports stopped at 1000 rows before this.
 
 **Analytics UI:** presets 7 / 30 / 90 days and **Vlastné** (custom `from`/`to`, max 366 days); saved presets in `localStorage`; KPI grid shows % change vs prior equal-length period; **Export CSV** from current summary; **Web & marketing** uses `GET /api/admin/analytics/external` (PostHog, GA4, Microsoft Clarity, Google Search Console — each optional via the admin `.env`; **Test pripojenia** → `GET /api/admin/analytics/external/test`). Set `PWA_PUBLIC_URL` (or `JOBBIE_PUBLIC_URL`) for moderation deep links.
 
