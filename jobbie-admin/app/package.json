@@ -18,7 +18,7 @@
     "@tiptap/extension-underline": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
     "@tiptap/vue-3": "^3.35.1",
-    "chart.js": "^4.4.9",
+    "chart.js": "^4.6.2",
     "jobbie-admin": "file:..",
     "primeicons": "^7.0.0",
     "primevue": "^4.5.5",
