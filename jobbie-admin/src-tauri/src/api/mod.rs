@@ -14,6 +14,7 @@ pub mod moderation;
 pub mod notifications;
 pub mod payments;
 pub mod promo;
+pub mod security;
 pub mod storage;
 pub mod subscriptions;
 pub mod users;
@@ -30,9 +31,19 @@ pub fn router() -> Router<AppState> {
         .merge(job_listings::router())
         .merge(payments::router())
         .merge(subscriptions::router())
+        .merge(security::router())
         .merge(notifications::router())
         .merge(blog::router())
         .merge(storage::router())
         .merge(analytics::router())
         .merge(infrastructure::router())
+}
+
+#[cfg(test)]
+mod tests {
+    /// Axum panics on overlapping routes when merging; catch it in tests, not at app start.
+    #[test]
+    fn router_merges_without_conflicts() {
+        let _ = super::router();
+    }
 }

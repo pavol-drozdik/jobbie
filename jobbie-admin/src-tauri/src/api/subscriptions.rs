@@ -114,7 +114,7 @@ async fn catalog(State(st): State<AppState>, h: HeaderMap) -> ApiResult<Json<Val
 }
 
 async fn set_active(st: &AppState, h: &HeaderMap, table: &str, kind: &str, id: &str, body: Option<Json<Value>>) -> ApiResult<Json<Value>> {
-    let admin = authorize(st, h, ACCESS).await?;
+    let admin = authorize(st, h, ACCESS.recent()).await?;
     let id = uuid_param(id)?;
     let active = match body_obj(body).get("active") {
         Some(Value::Bool(b)) => *b,

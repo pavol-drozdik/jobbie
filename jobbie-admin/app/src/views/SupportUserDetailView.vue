@@ -21,6 +21,7 @@ import type { AdminUserDetail } from '../types/users'
 import type { ApplicationListItem, ChatRoomListItem, UserBillingSnapshot } from '../types/support'
 import { fmtNum } from '../utils/analytics-format'
 import AdminPageHeader from '../components/layout/AdminPageHeader.vue'
+import UserSessionsPanel from '../components/security/UserSessionsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,7 +29,7 @@ const { confirm } = useConfirm()
 const { getAccessToken } = useAdminAuth()
 
 const id = computed(() => String(route.params.id ?? ''))
-const tab = ref<'profile' | 'billing' | 'applications' | 'chat'>('profile')
+const tab = ref<'profile' | 'billing' | 'applications' | 'chat' | 'sessions'>('profile')
 const loading = ref(true)
 const error = ref<string | null>(null)
 const detail = ref<AdminUserDetail | null>(null)
@@ -177,6 +178,7 @@ onMounted(() => void loadProfile())
         <Tab value="billing">Billing</Tab>
         <Tab value="applications">Prihlášky</Tab>
         <Tab value="chat">Chat</Tab>
+        <Tab value="sessions">Relácie</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="profile">
@@ -329,6 +331,9 @@ onMounted(() => void loadProfile())
             </DataTable>
             <p v-else class="m-0 text-sm text-slate-500">Žiadne chat miestnosti.</p>
           </section>
+        </TabPanel>
+        <TabPanel value="sessions">
+          <UserSessionsPanel v-if="tab === 'sessions'" :user-id="id" />
         </TabPanel>
       </TabPanels>
     </Tabs>
