@@ -100,24 +100,30 @@ async fn search(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) ->
     let term = v.opt_str(&m, "q", 200).unwrap_or_default();
     let limit = v.opt_int(&m, "limit", 1, 50).unwrap_or(20);
     v.finish()?;
+    let items = search_people(&st, term.trim(), limit.clamp(1, 50) as usize).await;
+    Ok(Json(json!({ "items": items })))
+}
+
+/// Profiles matching a UUID, an exact e-mail, or a name / company substring (also used by
+/// the header search in `admin/search`).
+pub(crate) async fn search_people(st: &AppState, term: &str, cap: usize) -> Vec<Value> {
     let term = term.trim().to_string();
-    if term.is_empty() {
-        return Ok(Json(json!({ "items": [] })));
+    if term.is_empty() || cap == 0 {
+        return vec![];
     }
-    let cap = limit.clamp(1, 50) as usize;
     let mut items: Vec<Value> = vec![];
     let mut seen: HashSet<String> = HashSet::new();
 
     if crate::util::is_uuid(&term) {
-        if let Some(item) = profile_item(&st, &term).await {
+        if let Some(item) = profile_item(st, &term).await {
             seen.insert(term.clone());
             items.push(item);
         }
     }
     if term.contains('@') && items.len() < cap {
-        if let Some(uid) = user_id_by_email(&st, &term).await {
+        if let Some(uid) = user_id_by_email(st, &term).await {
             if !seen.contains(&uid) {
-                if let Some(item) = profile_item(&st, &uid).await {
+                if let Some(item) = profile_item(st, &uid).await {
                     seen.insert(uid);
                     items.push(item);
                 }
@@ -147,7 +153,7 @@ async fn search(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) ->
             if seen.contains(&id) {
                 continue;
             }
-            let email = lookup_email(&st, &id).await;
+            let email = lookup_email(st, &id).await;
             seen.insert(id);
             items.push(search_item(&p, email));
             if items.len() >= cap {
@@ -156,7 +162,7 @@ async fn search(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) ->
         }
     }
     items.truncate(cap);
-    Ok(Json(json!({ "items": items })))
+    items
 }
 
 async fn detail(State(st): State<AppState>, h: HeaderMap, Path(id): Path<String>) -> ApiResult<Json<Value>> {

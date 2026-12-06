@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SearchIndexingService } from '../search/search-indexing.service';
 import { isApplicationDeadlinePassed } from './job-deadline.util';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 /**
  * Deactivates published job listings after `application_deadline` or `expires_at`
@@ -18,6 +19,7 @@ export class JobListingExpiryCron {
   ) {}
 
   @Cron('5 * * * *')
+  @TrackCronRun('job-listing-expiry')
   async closeExpiredListings(): Promise<void> {
     const nowIso = new Date().toISOString();
     const client = this.supabase.getClient();

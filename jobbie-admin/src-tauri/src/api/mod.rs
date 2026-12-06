@@ -6,15 +6,19 @@ use crate::state::AppState;
 
 pub mod analytics;
 pub mod audit;
+pub mod billing_insights;
 pub mod blog;
 pub mod content;
 pub mod infrastructure;
+pub mod job_alerts;
 pub mod job_listings;
 pub mod moderation;
 pub mod newsletter;
 pub mod notifications;
+pub mod ops;
 pub mod payments;
 pub mod promo;
+pub mod search;
 pub mod security;
 pub mod storage;
 pub mod subscriptions;
@@ -39,6 +43,10 @@ pub fn router() -> Router<AppState> {
         .merge(storage::router())
         .merge(analytics::router())
         .merge(infrastructure::router())
+        .merge(ops::router())
+        .merge(billing_insights::router())
+        .merge(job_alerts::router())
+        .merge(search::router())
 }
 
 #[cfg(test)]

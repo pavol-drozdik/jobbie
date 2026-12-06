@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { SearchAlertsService } from './search-alerts.service';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 /**
  * Dispatches saved-search emails on a schedule: BullMQ when Redis is enabled,
@@ -16,6 +17,7 @@ export class SearchAlertsCronService {
   ) {}
 
   @Cron('*/15 * * * *')
+  @TrackCronRun('search-alerts')
   async tick(): Promise<void> {
     if (!this.alerts.canRunAlerts()) {
       return;

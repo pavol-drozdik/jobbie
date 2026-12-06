@@ -126,6 +126,11 @@ Without Redis, the same work runs **inline** from crons.
 | `0 4 * * 0` | `maintenance/maintenance.cron.ts` | Purge stale device sessions |
 | `15 * * * *` | `maintenance/maintenance.cron.ts` | Expire company/banner ads |
 | `0 5 * * 0` | `maintenance/maintenance.cron.ts` | Orphan storage cleanup |
+| `30 * * * *` | `maintenance/maintenance.cron.ts` | Mark stale pending uploads failed |
+| `45 * * * *` | `maintenance/maintenance.cron.ts` | Release stale promo redemptions |
+| `50 3 * * *` | `maintenance/maintenance.cron.ts` | Purge `cron_runs` older than 30 days |
+
+Every cron method carries `@TrackCronRun('<name>')` (below `@Cron`), which records each run in `cron_runs` (start, finish, duration, error, instance) for the admin desktop **Plánované úlohy** screen. Recording failures never affect the job. When adding a cron, add the decorator and the matching entry in `KNOWN_JOBS` (`jobbie-admin/src-tauri/src/api/ops.rs`). The BullMQ `background` queue exposes job counts on `/metrics` as `jobbie_bull_queue_jobs{queue,state}`.
 
 Credit grants and Stripe fulfillment are **not** queued — synchronous + idempotent RPCs only.
 

@@ -101,6 +101,48 @@ export const router = createRouter({
       meta: { requiresAuth: true, title: 'Newsletter' },
     },
     {
+      path: '/ops/jobs',
+      name: 'ops-jobs',
+      component: () => import('./views/JobsMonitorView.vue'),
+      meta: { requiresAuth: true, title: 'Plánované úlohy' },
+    },
+    {
+      path: '/ops/api',
+      name: 'ops-api',
+      component: () => import('./views/ApiErrorsView.vue'),
+      meta: { requiresAuth: true, title: 'API chyby' },
+    },
+    {
+      path: '/ops/uploads',
+      name: 'ops-uploads',
+      component: () => import('./views/UploadsView.vue'),
+      meta: { requiresAuth: true, title: 'Uploady' },
+    },
+    {
+      path: '/credits',
+      name: 'credits',
+      component: () => import('./views/CreditsView.vue'),
+      meta: { requiresAuth: true, title: 'Kredity' },
+    },
+    {
+      path: '/promotions',
+      name: 'promotions',
+      component: () => import('./views/PromotionsView.vue'),
+      meta: { requiresAuth: true, title: 'Propagácie' },
+    },
+    {
+      path: '/cv-usage',
+      name: 'cv-usage',
+      component: () => import('./views/CvUsageView.vue'),
+      meta: { requiresAuth: true, title: 'CV databáza' },
+    },
+    {
+      path: '/job-alerts',
+      name: 'job-alerts',
+      component: () => import('./views/JobAlertsView.vue'),
+      meta: { requiresAuth: true, title: 'E-mailové alerty' },
+    },
+    {
       path: '/moderation',
       name: 'moderation',
       component: () => import('./views/ModerationView.vue'),

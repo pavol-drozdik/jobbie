@@ -57,7 +57,10 @@ export class HttpLoggingInterceptor implements NestInterceptor {
           { method: req.method, path_group: group },
           latencyMs / 1000,
         );
-        if (!shouldPersistSample) {
+        // 5xx responses are always stored (admin desktop → API chyby); everything else is sampled.
+        // `sampled: false` marks rows outside the sample so rates stay computable from sampled rows.
+        const isServerError = res.statusCode >= 500;
+        if (!shouldPersistSample && !isServerError) {
           return;
         }
         const userId = req.user?.id ?? null;
@@ -71,6 +74,7 @@ export class HttpLoggingInterceptor implements NestInterceptor {
             latency_ms: latencyMs,
             user_id: userId,
             request_id: requestId,
+            ...(shouldPersistSample ? {} : { sampled: false }),
           });
       }),
     );

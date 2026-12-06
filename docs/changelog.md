@@ -1,4 +1,18 @@
-﻿## 2026-12-06 — Admin: Payments, Subscriptions & pricing, Security, Newsletter screens
+﻿## 2026-12-06 — Admin: jobs, API errors, uploads, credits, promotions, CV usage, job alerts, header search
+
+Why: nothing in the admin warned when a cron or the API failed, and common support questions (credits, promotions, CV limits) needed the Supabase dashboard.
+
+- **Backend:** every Nest cron is wrapped in `@TrackCronRun` (`maintenance/cron-run.recorder.ts`) and logs each run to the new `cron_runs` table (30-day retention, new `purge-cron-runs` cron). Recording never breaks a job. `HttpLoggingInterceptor` now stores **every 5xx** in `api_request_logs` (`sampled = false` outside the sample). BullMQ queue counts are exported on `/metrics` as `jobbie_bull_queue_jobs` (`queue/background-queue.metrics.ts`; queue name moved to `background-queue.constants.ts`).
+- **Migration** `20261206120000_admin_ops_insights.sql`: `cron_runs` (RLS deny, service_role only), `api_request_logs.sampled`, supporting indexes, service_role-only RPCs `admin_cron_overview`, `admin_api_route_stats`, `admin_api_daily`, `admin_credit_balance_summary`, `admin_credit_dated_users`, `admin_promotions_summary`, `admin_job_alert_stats`, `admin_job_alert_daily`, `admin_job_alerts_never_matched`. Apply before deploying the backend so the new 5xx rows are accepted (sampled rows insert without the column either way).
+- **Admin — Prevádzka** group: **Plánované úlohy** (last run / OK / errors / overdue / stuck per job, run history), **API chyby** (5xx per day, per-route error rate and p50/p95, individual 5xx with request id), **Uploady** (stuck / failed uploads, processing failures, cleanup action). Infra card shows queue counts.
+- **Admin — Financie:** **Kredity** (outstanding credits by source, top balances, past-dated legacy lots), **Propagácie** (active / ending / ended top placements, credits spent), **CV databáza** (monthly usage vs effective plan limits). User detail → Billing lists credit lots.
+- **Admin — Dáta:** **E-mailové alerty** (alerts by frequency, jobs sent per day, alerts that never matched).
+- **Admin — header search** (Ctrl+K): e-mail, name, UUID, job / company ad title, Stripe `cus_` / `sub_` / `pi_` / `in_` / `evt_` ids.
+- **Finding (not changed):** credits stopped expiring, but legacy lots with a past `expires_at` are skipped by `spend_credits` while `profiles.credits` still counts them until the next grant/spend, with no ledger entry. `docs/payments-credits.md` said the date was ignored; corrected. The Kredity screen shows affected accounts.
+- **Tests:** `cron-run.recorder.spec.ts`, `background-queue.metrics.spec.ts`; Rust tests for job state, CV quota/paid-access rules, Stripe id detection, queue metric parsing. RPCs checked against a local Postgres.
+- **Docs:** `docs/admin-desktop.md`, `docs/architecture.md`, `docs/observability-runbook.md`, `docs/payments-credits.md`.
+
+## 2026-12-06 — Admin: Payments, Subscriptions & pricing, Security, Newsletter screens
 
 Why: these areas were only reachable through the Supabase / Stripe dashboards.
 

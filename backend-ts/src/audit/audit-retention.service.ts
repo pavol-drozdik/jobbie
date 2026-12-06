@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { SupabaseService } from '../supabase/supabase.service';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 @Injectable()
 export class AuditRetentionService {
@@ -13,6 +14,7 @@ export class AuditRetentionService {
   ) {}
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  @TrackCronRun('audit-retention')
   async purgeExpiredAuditRows(): Promise<void> {
     const telemetryDaysRaw =
       this.config.get<string>('AUDIT_RETENTION_TELEMETRY_DAYS');

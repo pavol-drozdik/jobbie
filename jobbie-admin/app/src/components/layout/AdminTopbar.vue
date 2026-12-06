@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAdminApiHealth } from '../../composables/useAdminApiHealth'
 import AppHelpDrawer from '../AppHelpDrawer.vue'
+import AdminGlobalSearch from './AdminGlobalSearch.vue'
 
 const route = useRoute()
 const { reachable, checking } = useAdminApiHealth()
@@ -30,11 +31,12 @@ const apiStatusClass = computed(() => {
   <header
     class="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3"
   >
-    <div class="min-w-0">
+    <div class="min-w-0 shrink">
       <p v-if="pageTitle" class="m-0 truncate text-sm font-medium text-slate-900">
         {{ pageTitle }}
       </p>
     </div>
+    <AdminGlobalSearch />
     <div class="flex shrink-0 items-center gap-2">
       <span
         class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"

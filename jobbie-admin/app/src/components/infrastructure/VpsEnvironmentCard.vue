@@ -225,6 +225,11 @@ function barWidthStyle(percent: number): { width: string } {
         <li v-if="env.app_metrics.http_requests_total != null">
           HTTP požiadavky {{ env.app_metrics.http_requests_total.toLocaleString('sk-SK') }}
         </li>
+        <li v-if="env.app_metrics.queue_waiting != null">
+          Fronta úloh: čaká {{ env.app_metrics.queue_waiting }}, beží {{ env.app_metrics.queue_active ?? 0 }},
+          odložené {{ env.app_metrics.queue_delayed ?? 0 }},
+          <span :class="(env.app_metrics.queue_failed ?? 0) > 0 ? 'font-semibold text-red-700' : ''">zlyhané {{ env.app_metrics.queue_failed ?? 0 }}</span>
+        </li>
       </ul>
     </div>
     <p

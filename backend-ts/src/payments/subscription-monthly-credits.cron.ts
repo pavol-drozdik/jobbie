@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { SubscriptionCreditsService } from './subscription-credits.service';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 @Injectable()
 export class SubscriptionMonthlyCreditsCron {
@@ -15,6 +16,7 @@ export class SubscriptionMonthlyCreditsCron {
    * NOTE: Paid plan grants come from Stripe invoice webhooks, not this cron.
    */
   @Cron('15 6 1 * *')
+  @TrackCronRun('subscription-monthly-credits')
   async runMonthlyFreeCredits(): Promise<void> {
     const period = new Date().toISOString().slice(0, 7);
     this.logger.log(`runMonthlyFreeCredits: period=${period}`);

@@ -8,6 +8,7 @@ import { EmailService } from '../email/email.service';
 import { NotificationsService } from './notifications.service';
 import { resolveNotificationChannel } from './notification-prefs.util';
 import { BACKGROUND_QUEUE_NAME } from '../queue/background-queue.module';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 const PROFILE_BATCH = 200;
 
@@ -26,6 +27,7 @@ export class NotificationJobsService {
   ) {}
 
   @Cron('0 8 * * 1')
+  @TrackCronRun('weekly-digest')
   async weeklyDigest(): Promise<void> {
     if (!WEEKLY_DIGEST_EMAIL_ENABLED) {
       return;
@@ -48,6 +50,7 @@ export class NotificationJobsService {
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_11AM)
+  @TrackCronRun('reengagement')
   async reengagement(): Promise<void> {
     if (this.backgroundQueue) {
       const day = new Date().toISOString().slice(0, 10);

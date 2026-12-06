@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { JobAlertsService } from './job-alerts.service';
+import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 /** Transactional job-alert digests — enqueue when Redis available; include pause/unsubscribe in email body. */
 @Injectable()
@@ -13,6 +14,7 @@ export class JobEmailAlertsCronService {
   ) {}
 
   @Cron('*/15 * * * *')
+  @TrackCronRun('job-email-alerts')
   async tick(): Promise<void> {
     if (!this.jobAlerts.canRunDispatch()) {
       return;

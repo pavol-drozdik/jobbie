@@ -2,15 +2,17 @@ import { computed, ref, type Ref } from 'vue'
 import { adminApi } from './adminApi'
 import { formatAdminApiError } from '../utils/format-admin-api-error'
 
-type CursorPage<T> = { items?: T[]; next_cursor?: string | null }
+type CursorPage<T> = { items?: T[]; next_cursor?: string | null; next_offset?: number | null }
 
 /**
- * Keyset-paged admin list (`{ items, next_cursor }`): `reload()` resets, `loadMore()` appends.
+ * Paged admin list — keyset (`{ items, next_cursor }` → `?cursor=`) or offset (`{ items, next_offset }`
+ * → `?offset=`, used by RPC-backed lists): `reload()` resets, `loadMore()` appends.
  * `query` is read on every request, so filters can be plain refs/computed.
  */
 export function useCursorList<T>(path: string | Ref<string>, query: () => Record<string, string>, pageSize = 50) {
   const items = ref<T[]>([]) as Ref<T[]>
   const nextCursor = ref<string | null>(null)
+  const nextParam = ref<'cursor' | 'offset'>('cursor')
   const loading = ref(false)
   const loadingMore = ref(false)
   const error = ref<string | null>(null)
@@ -29,7 +31,7 @@ export function useCursorList<T>(path: string | Ref<string>, query: () => Record
     }
     try {
       const q: Record<string, string> = { ...query(), limit: String(pageSize) }
-      if (append && nextCursor.value) q.cursor = nextCursor.value
+      if (append && nextCursor.value) q[nextParam.value] = nextCursor.value
       const url = typeof path === 'string' ? path : path.value
       const res = await adminApi<CursorPage<T>>(url, { query: q })
       if (mine !== seq) return // a newer filter change superseded this request
@@ -39,7 +41,9 @@ export function useCursorList<T>(path: string | Ref<string>, query: () => Record
         return
       }
       const page = res.data?.items ?? []
-      nextCursor.value = res.data?.next_cursor ?? null
+      const offset = res.data?.next_offset
+      nextParam.value = offset != null ? 'offset' : 'cursor'
+      nextCursor.value = offset != null ? String(offset) : (res.data?.next_cursor ?? null)
       items.value = append ? [...items.value, ...page] : page
     } finally {
       if (mine === seq) {

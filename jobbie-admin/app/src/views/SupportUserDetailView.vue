@@ -22,6 +22,7 @@ import type { ApplicationListItem, ChatRoomListItem, UserBillingSnapshot } from 
 import { fmtNum } from '../utils/analytics-format'
 import AdminPageHeader from '../components/layout/AdminPageHeader.vue'
 import UserSessionsPanel from '../components/security/UserSessionsPanel.vue'
+import CreditLotsPanel from '../components/billing/CreditLotsPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -280,6 +281,7 @@ onMounted(() => void loadProfile())
               </DataTable>
             </template>
           </section>
+          <CreditLotsPanel v-if="billing" :key="id" :user-id="id" />
         </TabPanel>
 
         <TabPanel value="applications">

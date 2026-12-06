@@ -21,7 +21,6 @@ export const adminNavGroups: AdminNavGroup[] = [
     id: 'operations',
     label: 'Operácie',
     items: [
-      { to: '/infrastructure', label: 'Infra', icon: 'pi pi-server' },
       { to: '/support', label: 'Podpora', icon: 'pi pi-headphones' },
       {
         to: '/contract-withdrawals',
@@ -42,11 +41,24 @@ export const adminNavGroups: AdminNavGroup[] = [
     ],
   },
   {
+    id: 'runtime',
+    label: 'Prevádzka',
+    items: [
+      { to: '/infrastructure', label: 'Infra', icon: 'pi pi-server' },
+      { to: '/ops/jobs', label: 'Plánované úlohy', icon: 'pi pi-clock' },
+      { to: '/ops/api', label: 'API chyby', icon: 'pi pi-exclamation-triangle' },
+      { to: '/ops/uploads', label: 'Uploady', icon: 'pi pi-upload' },
+    ],
+  },
+  {
     id: 'finance',
     label: 'Financie',
     items: [
       { to: '/payments', label: 'Platby', icon: 'pi pi-credit-card' },
       { to: '/subscriptions', label: 'Predplatné a cenník', icon: 'pi pi-tags' },
+      { to: '/credits', label: 'Kredity', icon: 'pi pi-wallet' },
+      { to: '/promotions', label: 'Propagácie', icon: 'pi pi-star' },
+      { to: '/cv-usage', label: 'CV databáza', icon: 'pi pi-id-card' },
     ],
   },
   {
@@ -54,6 +66,7 @@ export const adminNavGroups: AdminNavGroup[] = [
     label: 'Dáta',
     items: [
       { to: '/analytics', label: 'Analytics', icon: 'pi pi-chart-bar' },
+      { to: '/job-alerts', label: 'E-mailové alerty', icon: 'pi pi-send' },
       { to: '/audit', label: 'Audit', icon: 'pi pi-list-check' },
       { to: '/consent-log', label: 'Cookie súhlas', icon: 'pi pi-shield' },
     ],

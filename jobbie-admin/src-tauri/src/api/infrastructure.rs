@@ -146,6 +146,18 @@ async fn fetch_health(st: &AppState, url: &str) -> Result<Value, String> {
     Ok(json!({ "health_ok": body["status"] == json!("ok"), "latency_ms": latency }))
 }
 
+const QUEUE_STATES: [&str; 5] = ["waiting", "active", "delayed", "failed", "paused"];
+
+/// `name{a="1",state="waiting"} 3` → `label_value(line, "state") == Some("waiting")`.
+fn label_value(line: &str, key: &str) -> Option<String> {
+    let open = line.find('{')?;
+    let close = line[open..].find('}')? + open;
+    line[open + 1..close].split(',').find_map(|pair| {
+        let (k, v) = pair.split_once('=')?;
+        (k.trim() == key).then(|| v.trim().trim_matches('"').to_string())
+    })
+}
+
 pub fn parse_prometheus(text: &str) -> Value {
     let mut out = Map::new();
     let mut http_total = 0.0;
@@ -174,6 +186,12 @@ pub fn parse_prometheus(text: &str) -> Value {
             "jobbie_http_requests_total" => {
                 http_total += value;
                 http_any = true;
+            }
+            // BullMQ counts from Nest BackgroundQueueMetrics → queue_waiting, queue_failed, …
+            "jobbie_bull_queue_jobs" => {
+                if let Some(state) = label_value(line, "state").filter(|s| QUEUE_STATES.contains(&s.as_str())) {
+                    out.insert(format!("queue_{state}"), json!(value));
+                }
             }
             _ => {}
         }
@@ -771,6 +789,18 @@ mod tests {
         assert_eq!(v["rss_bytes"], json!(1024.0));
         assert_eq!(v["http_requests_total"], json!(7.0));
         assert!(v.get("heap_used_bytes").is_none());
+    }
+
+    #[test]
+    fn prometheus_queue_counts() {
+        let v = parse_prometheus(
+            "jobbie_bull_queue_jobs{queue=\"background\",state=\"waiting\"} 12\n\
+             jobbie_bull_queue_jobs{queue=\"background\",state=\"failed\"} 2\n\
+             jobbie_bull_queue_jobs{queue=\"background\",state=\"completed\"} 900\n",
+        );
+        assert_eq!(v["queue_waiting"], json!(12.0));
+        assert_eq!(v["queue_failed"], json!(2.0));
+        assert!(v.get("queue_completed").is_none());
     }
 
     #[test]

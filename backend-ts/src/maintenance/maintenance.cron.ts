@@ -5,6 +5,10 @@ import { AuditService } from '../audit/audit.service';
 import { PromoCampaignService } from '../promotions/promo-campaign.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PENDING_UPLOAD_MAX_AGE_MS } from '../storage/upload-policy';
+import { TrackCronRun } from './cron-run.recorder';
+
+const CRON_RUN_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class MaintenanceCron {
   private readonly logger = new Logger(MaintenanceCron.name);
@@ -18,6 +22,7 @@ export class MaintenanceCron {
 
   /** Weekly: remove stale device session rows. */
   @Cron('0 4 * * 0')
+  @TrackCronRun('purge-device-sessions')
   async purgeStaleDeviceSessions(): Promise<void> {
     const days =
       Number(this.config.get<string>('MAINTENANCE_DEVICE_SESSION_DAYS')) || 90;
@@ -39,6 +44,7 @@ export class MaintenanceCron {
 
   /** Hourly: mark company and banner ads past ends_at as expired. */
   @Cron('15 * * * *')
+  @TrackCronRun('expire-timed-ads')
   async expireTimedAds(): Promise<void> {
     const nowIso = new Date().toISOString();
     const client = this.supabase.getClient();
@@ -71,6 +77,7 @@ export class MaintenanceCron {
 
   /** Hourly: release stale pending promo checkout redemptions. */
   @Cron('45 * * * *')
+  @TrackCronRun('release-promo-redemptions')
   async releaseStalePromoRedemptions(): Promise<void> {
     try {
       await this.promoCampaigns.releaseStalePendingRedemptions();
@@ -81,6 +88,7 @@ export class MaintenanceCron {
 
   /** Hourly: expire stale direct-upload pending rows and remove orphan objects. */
   @Cron('30 * * * *')
+  @TrackCronRun('purge-pending-uploads')
   async purgeStalePendingUploads(): Promise<void> {    const cutoff = new Date(Date.now() - PENDING_UPLOAD_MAX_AGE_MS).toISOString();
     const client = this.supabase.getClient();
     const { data: stale, error: selErr } = await client
@@ -109,11 +117,31 @@ export class MaintenanceCron {
     }
   }
 
+  /** Daily: keep 30 days of scheduled-job run history (admin desktop → Úlohy). */
+  @Cron('50 3 * * *')
+  @TrackCronRun('purge-cron-runs')
+  async purgeOldCronRuns(): Promise<void> {
+    const cutoff = new Date(Date.now() - CRON_RUN_RETENTION_MS).toISOString();
+    const { error, count } = await this.supabase
+      .getClient()
+      .from('cron_runs')
+      .delete({ count: 'exact' })
+      .lt('started_at', cutoff);
+    if (error) {
+      this.logger.warn(`purgeOldCronRuns: ${error.message}`);
+      return;
+    }
+    if ((count ?? 0) > 0) {
+      this.logger.log(`Purged ${count} old cron run row(s).`);
+    }
+  }
+
   /**
    * Weekly: delete storage objects unreferenced in DB (grace period).
    * NOTE: Only public buckets listed — chat-media orphans need a separate path if added.
    */
   @Cron('0 5 * * 0')
+  @TrackCronRun('purge-orphan-storage')
   async purgeOrphanStorageObjects(): Promise<void> {
     const graceDays =
       Number(this.config.get<string>('MAINTENANCE_STORAGE_ORPHAN_GRACE_DAYS')) ||

@@ -51,6 +51,12 @@ export type VpsAppMetrics = {
   heap_used_bytes?: number
   eventloop_lag_s?: number
   http_requests_total?: number
+  /** BullMQ `background` queue (Nest jobbie_bull_queue_jobs gauge). */
+  queue_waiting?: number
+  queue_active?: number
+  queue_delayed?: number
+  queue_failed?: number
+  queue_paused?: number
 }
 
 export type VpsEnvironment = {

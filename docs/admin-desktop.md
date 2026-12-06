@@ -102,6 +102,19 @@ App icons: `jobbie-admin/build/icon.{svg,icns,ico}` → copied to `src-tauri/ico
 | GET | `/api/admin/newsletter/summary`, `/api/admin/newsletter/subscribers` (`consent`: `yes` (default) \| `no` \| `all`, `status`, `q`, cursor; `notifications` scope) |
 | GET | `/api/admin/newsletter/export` (CSV, same filters; recent login; audit `newsletter.exported`) |
 | POST | `/api/admin/newsletter/withdraw-consent` (`email`; sets `consent=false`; audit `newsletter.consent_withdrawn`) |
+| GET | `/api/admin/ops/jobs` (every `@TrackCronRun` job: last run, last OK, 24 h runs/errors, `state` `ok` \| `error` \| `running` \| `stuck` \| `overdue` \| `never`; `overview` scope) |
+| GET | `/api/admin/ops/jobs/runs` (`job`, `status`: `ok` \| `error` \| `running`, cursor) |
+| GET | `/api/admin/ops/api/summary` (`days`: `1` \| `7` \| `30`; daily 5xx + per-route rates / p50 / p95 from `api_request_logs`) |
+| GET | `/api/admin/ops/api/errors` (5xx rows; `path` prefix, `status`, cursor) |
+| GET | `/api/admin/ops/uploads/summary`, `/api/admin/ops/uploads` (`state`: `stuck` (default) \| `failed` \| `processing_failed` \| `processing_stuck` \| `all`, cursor) |
+| POST | `/api/admin/ops/uploads/cleanup` (pending uploads > 2 h → storage object removed, `failed`; ≤ 500 per call; super_admin + recent login; audit `ops.uploads_cleaned`) |
+| GET | `/api/admin/billing/credits/summary` (outstanding / past-dated credits, by source, top 20 balances; `billing` scope) |
+| GET | `/api/admin/billing/credits/dated` (`scope`: `past` \| `30d` \| `all`, `offset`) |
+| GET | `/api/admin/users/:id/credit-lots` (all lots of one user, newest 200; `billing` + `support`) |
+| GET | `/api/admin/billing/promotions/summary`, `/api/admin/billing/promotions` (`type`: `job` \| `ad`, `state`: `active` \| `ending` \| `ended` \| `all`, cursor) |
+| GET | `/api/admin/billing/cv-usage` (`month` `YYYY-MM`; per-company CV database usage vs effective plan limits) |
+| GET | `/api/admin/job-alerts/summary`, `/api/admin/job-alerts/never-matched` (`offset`; `analytics` scope) |
+| GET | `/api/admin/search` (`q`; people, job offers, company ads; Stripe `cus_` / `sub_` / `pi_` / `in_` / `evt_` only with `billing` scope; `support` scope) |
 | GET | `/api/admin/blog` |
 | GET | `/api/admin/blog/:id` |
 | POST | `/api/admin/blog` |
@@ -137,6 +150,22 @@ User-facing content reports remain on the main API: `POST /api/reports`. Public 
 **Bezpečnosť** (`/security`, `users` scope): sign-in events from `auth_security_events` (failed / successful, e-mail, IP filters), lockouts from `login_attempt_counters` (Nest: 5 failures → 30 min) with **Odblokovať**. Per-user sessions are on the user detail → **Relácie** tab: BFF sessions and known devices, **Odhlásiť zo všetkých zariadení** (revokes `api_user_sessions` like the PWA's "log out everywhere"; does not ban the account — use suspend for that).
 
 **Newsletter** (`/newsletter`, `notifications` scope): subscribers with MailerLite sync status (`failed` rows are retried by the Nest cron); CSV export of the current filter (default consenting only; recent login; audited); **Odvolať súhlas** for GDPR objections — also unsubscribe the contact in MailerLite, which the admin app does not call.
+
+**Prevádzka** nav group (all roles can read; migration `20261206120000_admin_ops_insights.sql` and a Nest build with `@TrackCronRun` required):
+
+- **Plánované úlohy** (`/ops/jobs`): every Nest cron writes a `cron_runs` row per run (`maintenance/cron-run.recorder.ts`, 30-day retention via `purge-cron-runs`). A job is **Mešká** when it has not started for 1.5× its interval + 10 min (backend down, crons not running on any instance) and **Zaseknutá** when a run is still `running` after max(1 h, interval). **Chyba** only means the job threw — jobs that log a warning and return still show OK. The schedule table lives in `KNOWN_JOBS` (`src-tauri/src/api/ops.rs`); keep it in sync with `@TrackCronRun` names. BullMQ queue counts (waiting / active / delayed / failed) are on the **Infra** card, from the Nest gauge `jobbie_bull_queue_jobs`.
+- **API chyby** (`/ops/api`): Nest now stores **every** 5xx in `api_request_logs` (`sampled = false` when outside the sample); rates and latency use sampled rows only (`AUDIT_API_SAMPLE_RATE`, default 2 %), so they are indicative at low traffic. Route stats group UUIDs → `:id` and numbers → `:n`. Click a route to filter the 5xx list; `request_id` matches the `X-Request-Id` response header / backend logs.
+- **Uploady** (`/ops/uploads`): `storage_pending_uploads` that were started but never finalised (> 2 h, same cutoff as Nest `PENDING_UPLOAD_MAX_AGE_MS`), failed uploads, and image processing that failed or hangs. **Vyčistiť zaseknuté** does what the hourly `purge-pending-uploads` job does (super_admin, recent login, audited).
+
+**Kredity** (`/credits`, Financie, `billing` scope): outstanding credits from `credit_lots` by source, top balances, and lots that carry an `expires_at`. Credits no longer expire (the expiry cron was removed), but lots granted earlier may still have a date: after it `spend_credits` skips the lot while `profiles.credits` keeps showing it until the next grant/spend recalculates — shown as **Po dátume platnosti**. The screen is read-only. User detail → **Billing** shows that user's lots.
+
+**Propagácie** (`/promotions`, `billing` scope): job (`job_promotions`) and company ad (`company_ad_promotions`) top placements — active, ending within 3 days, ended; credits spent in 30 days.
+
+**CV databáza** (`/cv-usage`, `billing` scope): `employer_cv_monthly_usage` for a month with the company's effective plan (same rule as Nest `CvDatabaseQuotaService`: no paid access → Zadarmo; `agentura` unlimited) and limits from `subscription_plans`. Sorted by highest used/limit ratio; ≥ 80 % flagged. Plans with null limits in the DB fall back to `billing.config.ts` in Nest — those show as "bez limitu" here.
+
+**E-mailové alerty** (`/job-alerts`, Dáta, `analytics` scope): active alerts by frequency, jobs sent per day (30 days), and active alerts older than 14 days that never matched a job.
+
+**Header search** (Ctrl+K): e-mail, name, UUID, job / company ad title, or a Stripe id → jumps to the user, job or company ad detail (Stripe invoices / events → Platby). Needs `support` scope; Stripe ids need `billing`.
 
 **Large exports:** PostgREST caps a response at `max_rows` (1000). Exports page through with `supabase::fetch_all`; the job listings and contract withdrawal exports stopped at 1000 rows before this.
 

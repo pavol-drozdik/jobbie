@@ -170,7 +170,7 @@ flowchart LR
 
 
 
-- **FIFO** spend from lots (`created_at` ascending; legacy lots may still carry `expires_at` but it is ignored).
+- **FIFO** spend from lots (`expires_at` nulls last, then `created_at` ascending). Legacy lots may still carry `expires_at`: `spend_credits` / `grant_credits` **skip** such a lot once the date passes and recompute `profiles.credits` without it — with no `credit_expiration` ledger row, because the expiry cron was removed. Admin desktop → **Kredity** lists these past-dated lots.
 
 - **Idempotent** spend per `(user_id, ref_type, ref_id)`.
 
