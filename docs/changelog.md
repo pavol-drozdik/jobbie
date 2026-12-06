@@ -1,4 +1,8 @@
-﻿## 2026-12-06 — Auth: 2FA bypass after Google sign-in, captcha retry
+﻿## 2026-12-06 — CI: admin release builds on macos-15
+
+Why: the `jobbie-admin-release` macOS job failed with `The configuration 'macos-14-arm64-us-default' is not supported` (GitHub no longer provides the `macos-14` image), so the release job (which needs both platforms) never published an installer. The matrix now uses `macos-15` (arm64; the universal Intel + Apple Silicon build is unchanged).
+
+## 2026-12-06 — Auth: 2FA bypass after Google sign-in, captcha retry
 
 Why: (1) after signing in with Google, a user with 2FA enrolled was sent to the code page, but clicking "Späť na prihlásenie" logged them in without the code. (2) Password login sometimes failed with a captcha error.
 
