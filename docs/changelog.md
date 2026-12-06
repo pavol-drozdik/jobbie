@@ -1,4 +1,16 @@
-﻿## 2026-12-06 — Admin: jobs, API errors, uploads, credits, promotions, CV usage, job alerts, header search
+﻿## 2026-12-06 — PWA/API bug sweep
+
+Why: a type-check pass found runtime bugs hiding behind type errors.
+
+- **Settings → Notifications:** 19 strings were used but never defined in `utils/strings.ts` (section titles/hint, per-category descriptions, push card title, "manage job alerts" link), so the page showed empty labels. Added Slovak copy.
+- **Upload / open-chat errors:** `useStorageUpload`, `useCompanyAdOpenChat`, `useProfileOpenChat` read a non-existent `res.error`, so the server's reason (file type, limit, …) was always replaced by the generic text. They now use `parseSafeApiErrorMessage`.
+- **JobPosting JSON-LD:** salary fallback read `job.salary_amount` (not a field). Now falls back to `salary_min` / `salary_max` as a `minValue` / `maxValue` range; test added.
+- **CV photo cache:** `CvPhotoApi` type hid `expires_in_seconds`, so the signed-URL TTL was typed away; `Job` now declares the optional `is_deleted` the SEO guard already checks.
+- **Web vitals:** `POST /api/metrics/web-vitals` is now `@Public()` (anonymous visitors were getting 401; endpoint is DTO-validated, throttled and only logs).
+- **Chat:** media-defer condition no longer relies on a field that exists only on images (same behaviour, typed correctly).
+- Reviewed, not changed: `StripePaymentForm` `elements.update({ clientSecret })` — confirm passes the secret explicitly, so behaviour is correct; only the type is loose.
+
+## 2026-12-06 — Admin: jobs, API errors, uploads, credits, promotions, CV usage, job alerts, header search
 
 Why: nothing in the admin warned when a cron or the API failed, and common support questions (credits, promotions, CV limits) needed the Supabase dashboard.
 

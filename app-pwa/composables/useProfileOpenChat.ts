@@ -1,3 +1,4 @@
+import { parseSafeApiErrorMessage } from '~/utils/safe-user-messages'
 import { ROUTES } from '~/utils/app-routes'
 
 export interface ProfileOpenChatApplication {
@@ -29,11 +30,7 @@ export function useProfileOpenChat() {
       },
     )
     if (!res.ok) {
-      const msg =
-        typeof res.error === 'string'
-          ? res.error
-          : (res.error as { message?: string } | undefined)?.message
-      return { ok: false, error: msg ?? 'Chyba' }
+      return { ok: false, error: parseSafeApiErrorMessage(res, 'Chyba') }
     }
     if (!res.data) {
       return { ok: false, error: 'Prázdna odpoveď' }

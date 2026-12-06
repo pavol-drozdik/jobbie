@@ -7,6 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Public } from '../auth/public.decorator';
 import { WebVitalsBatchDto } from './web-vitals.dto';
 
 /**
@@ -17,6 +18,8 @@ import { WebVitalsBatchDto } from './web-vitals.dto';
 export class MetricsController {
   private readonly logger = new Logger(MetricsController.name);
 
+  // Anonymous visitors send vitals too; the body is DTO-validated, throttled and only logged.
+  @Public()
   @Post('web-vitals')
   @HttpCode(HttpStatus.NO_CONTENT)
   async ingestWebVitals(@Body() body: WebVitalsBatchDto): Promise<void> {
