@@ -39,10 +39,54 @@ pub fn is_placeholder(value: &str) -> bool {
     v.is_empty() || PLACEHOLDERS.iter().any(|re| re.is_match(v))
 }
 
-/// dotenv-style parser matching the old Electron resolver (quotes, `#` comments).
+/// Decode escapes inside a double-quoted value in ONE pass (`\\`, `\"`, `\n`).
+/// Chained `replace` corrupts `\\n` (a JSON `\n` that the CI writer escaped).
+fn unescape_double_quoted(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.peek() {
+                Some('\\') => {
+                    out.push('\\');
+                    chars.next();
+                }
+                Some('"') => {
+                    out.push('"');
+                    chars.next();
+                }
+                Some('n') => {
+                    out.push('\n');
+                    chars.next();
+                }
+                _ => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// True when `v` is a complete quoted value (closing quote is last and not backslash-escaped).
+fn quote_closed(v: &str, q: char) -> bool {
+    if v.len() < 2 || !v.ends_with(q) {
+        return false;
+    }
+    if q == '\'' {
+        return true;
+    }
+    let backslashes = v[..v.len() - 1].chars().rev().take_while(|c| *c == '\\').count();
+    backslashes % 2 == 0
+}
+
+/// dotenv-style parser (quotes, `#` comments). Quoted values may span several lines
+/// (PEM private keys written by the CI release step).
 pub fn parse_env_file(content: &str) -> Vec<(String, String)> {
+    let content = content.replace("\r\n", "\n");
     let mut out = Vec::new();
-    for line in content.lines() {
+    let mut lines = content.lines();
+    while let Some(line) = lines.next() {
         let trimmed = line.trim().trim_start_matches('\u{feff}');
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
@@ -51,14 +95,16 @@ pub fn parse_env_file(content: &str) -> Vec<(String, String)> {
         let Some(eq) = trimmed.find('=') else { continue };
         let key = trimmed[..eq].trim().to_string();
         let mut value = trimmed[eq + 1..].trim().to_string();
-        let quoted = value.len() >= 2
-            && ((value.starts_with('"') && value.ends_with('"'))
-                || (value.starts_with('\'') && value.ends_with('\'')));
-        if quoted {
-            let dq = value.starts_with('"');
-            value = value[1..value.len() - 1].to_string();
-            if dq {
-                value = value.replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\");
+        let quote = value.chars().next().filter(|c| *c == '"' || *c == '\'');
+        if let Some(q) = quote {
+            while !quote_closed(&value, q) {
+                let Some(next) = lines.next() else { break };
+                value.push('\n');
+                value.push_str(next.trim_end());
+            }
+            if quote_closed(&value, q) {
+                let inner = &value[1..value.len() - 1];
+                value = if q == '"' { unescape_double_quoted(inner) } else { inner.to_string() };
             }
         } else if let Some(idx) = value.find(" #") {
             value = value[..idx].trim_end().to_string();
@@ -239,6 +285,20 @@ mod tests {
         assert_eq!(parse_recent_login_minutes(Some("0")), 120);
         assert_eq!(parse_recent_login_minutes(Some("30m")), 30);
         assert_eq!(parse_recent_login_minutes(Some("99999")), 1440);
+    }
+
+    #[test]
+    fn parses_ci_written_secrets() {
+        // Google service-account JSON: CI escapes `\` and `"`; private_key holds JSON `\n`.
+        let json = r#"{"client_email":"a@b.iam","private_key":"-----BEGIN-----\nabc\n-----END-----\n"}"#;
+        let escaped = json.replace('\\', "\\\\").replace('"', "\\\"");
+        let parsed = parse_env_file(&format!("GOOGLE_SERVICE_ACCOUNT_JSON=\"{escaped}\"\n"));
+        assert_eq!(parsed[0].1, json);
+        assert!(serde_json::from_str::<serde_json::Value>(&parsed[0].1).is_ok());
+        // Multi-line PEM in quotes (CRLF too), followed by another key.
+        let parsed = parse_env_file("K=\"-----BEGIN X-----\r\nAAA\r\n-----END X-----\"\r\nNEXT=1\r\n");
+        assert_eq!(parsed[0].1, "-----BEGIN X-----\nAAA\n-----END X-----");
+        assert_eq!(parsed[1], ("NEXT".into(), "1".into()));
     }
 
     #[test]

@@ -29,11 +29,8 @@ impl client::Handler for Client {
 fn load_key(t: &SshTarget) -> Result<PrivateKey, String> {
     if let Some(pem) = &t.private_key {
         // Allow single-line env values with literal `\n`.
-        let pem = if !pem.contains('\n') && pem.contains("\\n") {
-            pem.replace("\\n", "\n")
-        } else {
-            pem.clone()
-        };
+        let pem = pem.replace("\r\n", "\n");
+        let pem = if !pem.contains('\n') && pem.contains("\\n") { pem.replace("\\n", "\n") } else { pem };
         return decode_secret_key(pem.trim(), None).map_err(|e| format!("Cannot parse SSH private key: {e}"));
     }
     if let Some(path) = &t.key_path {

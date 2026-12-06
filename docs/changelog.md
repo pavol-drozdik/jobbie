@@ -1,4 +1,8 @@
-﻿## 2026-12-06 — New JOBBIE logo and favicon
+﻿## 2026-12-06 — Admin: Google JSON and SSH key from the bundled env
+
+Why: after the 2.0 rewrite, Analytics said `GOOGLE_SERVICE_ACCOUNT_JSON is missing or invalid JSON` and the Infra page said `SSH: Cannot parse SSH private key`, although the GitHub secrets were unchanged. The Rust `.env` reader (a) read one line at a time, so the multi-line PEM that the CI step writes in quotes was cut after its first line, and (b) decoded `\n` in the wrong order, which broke the `private_key` inside the service-account JSON. It now reads multi-line quoted values, decodes escapes in one pass and tolerates CRLF; tests cover both cases. Needs a new release build (the config is baked in at build time).
+
+## 2026-12-06 — New JOBBIE logo and favicon
 
 - Wordmark: new logo (`jobbielogo.svg`, white variant `jobbielogowhite.svg` for dark backgrounds) in the PWA and the admin. The files keep their names (so e-mail templates and JSON-LD keep working); they now wrap the new artwork. `AppBrandLogo` sizes adjusted to the new aspect ratio (≈3.26:1).
 - Favicon: supplied `favicon.ico` (16/32/48) used as `/favicon.ico` and `/favicon-48.png`; `favicon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` redrawn from the new "j" mark on the cream tile; admin desktop app icons (`src-tauri/icons`) updated too.
