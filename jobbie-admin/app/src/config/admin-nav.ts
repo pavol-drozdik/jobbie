@@ -38,6 +38,7 @@ export const adminNavGroups: AdminNavGroup[] = [
       { to: '/users', label: 'Účty', icon: 'pi pi-users' },
       { to: '/security', label: 'Bezpečnosť', icon: 'pi pi-lock' },
       { to: '/notifications', label: 'Upozornenia', icon: 'pi pi-bell' },
+      { to: '/newsletter', label: 'Newsletter', icon: 'pi pi-envelope' },
     ],
   },
   {

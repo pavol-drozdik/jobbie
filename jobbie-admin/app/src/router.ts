@@ -95,6 +95,12 @@ export const router = createRouter({
       meta: { requiresAuth: true, title: 'Bezpečnosť' },
     },
     {
+      path: '/newsletter',
+      name: 'newsletter',
+      component: () => import('./views/NewsletterView.vue'),
+      meta: { requiresAuth: true, title: 'Newsletter' },
+    },
+    {
       path: '/moderation',
       name: 'moderation',
       component: () => import('./views/ModerationView.vue'),

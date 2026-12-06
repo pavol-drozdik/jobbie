@@ -11,6 +11,7 @@ pub mod content;
 pub mod infrastructure;
 pub mod job_listings;
 pub mod moderation;
+pub mod newsletter;
 pub mod notifications;
 pub mod payments;
 pub mod promo;
@@ -32,6 +33,7 @@ pub fn router() -> Router<AppState> {
         .merge(payments::router())
         .merge(subscriptions::router())
         .merge(security::router())
+        .merge(newsletter::router())
         .merge(notifications::router())
         .merge(blog::router())
         .merge(storage::router())

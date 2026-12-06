@@ -619,6 +619,27 @@ pub fn rows(v: &Value) -> Vec<Value> {
     v.as_array().cloned().unwrap_or_default()
 }
 
+/// PostgREST `max_rows` (Supabase default 1000): a single response never holds more rows.
+pub const PAGE_ROWS: i64 = 1000;
+
+/// Fetch up to `max` rows by paging past `max_rows`. `make` must build the same query each
+/// time with a total order (end with a unique column) so pages do not overlap or skip rows.
+pub async fn fetch_all(make: impl Fn() -> Query, max: i64) -> Result<Vec<Value>, PgError> {
+    let mut out = Vec::new();
+    let mut offset = 0;
+    while offset < max {
+        let take = PAGE_ROWS.min(max - offset);
+        let batch = rows(&make().range(offset, offset + take - 1).execute().await?.data);
+        let n = batch.len() as i64;
+        out.extend(batch);
+        if n < take {
+            break;
+        }
+        offset += n;
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

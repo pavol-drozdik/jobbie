@@ -12,7 +12,7 @@ use crate::audit::{self, now_iso};
 use crate::auth::{authorize, Access, Scope};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
-use crate::supabase::{rows, Query as PgQuery};
+use crate::supabase::{fetch_all, rows, Query as PgQuery};
 use crate::util::{body_obj, clamp_num, qp, str_or_empty, Q};
 
 const LIST_COLUMNS: &str = "id, status, name, email, product, invoice_number, purchase_date, reason, reason_other, submitted_at, status_updated_at, status_updated_by";
@@ -83,19 +83,13 @@ async fn list(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> A
 
 async fn export(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> ApiResult<impl IntoResponse> {
     authorize(&st, &h, ACCESS.recent()).await?;
-    let data = apply_filters(
-        st.supabase
-            .from("contract_withdrawals")
-            .select(LIST_COLUMNS)
-            .order("submitted_at", true)
-            .limit(EXPORT_MAX_ROWS),
-        &q,
+    // Paged: one PostgREST response is capped at max_rows (1000).
+    let list = fetch_all(
+        || apply_filters(st.supabase.from("contract_withdrawals").select(LIST_COLUMNS).order("submitted_at", true).order("id", true), &q),
+        EXPORT_MAX_ROWS,
     )
-    .execute()
     .await
-    .map_err(list_error)?
-    .data;
-    let list = rows(&data);
+    .map_err(list_error)?;
     let stamp = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let (body, content_type, filename) = if q.get("format").map(|s| s.as_str()) == Some("json") {
         (

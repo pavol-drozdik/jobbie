@@ -16,7 +16,7 @@ use crate::audit::{self, now_iso};
 use crate::auth::{authorize, Access, Scope};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
-use crate::supabase::{rows, PgError, Query as PgQuery};
+use crate::supabase::{fetch_all, rows, PgError, Query as PgQuery};
 use crate::util::{body_obj, clamp_num, ilike_term, is_uuid, parse_iso, qp, str_or_empty, Q};
 
 const ACCESS: Access = Access::admin(&[Scope::Support]);
@@ -241,14 +241,11 @@ async fn list(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> A
 async fn export(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> ApiResult<impl IntoResponse> {
     let admin = authorize(&st, &h, ACCESS).await?;
     st.throttle(&format!("job-listings-export:{}", admin.id), 10)?;
-    let data = base_query(&st, &q)
-        .order("created_at", false)
-        .limit(EXPORT_MAX_ROWS)
-        .execute()
+    // Paged: one PostgREST response is capped at max_rows (1000).
+    let data = fetch_all(|| base_query(&st, &q).order("created_at", false).order("id", false), EXPORT_MAX_ROWS)
         .await
-        .map_err(query_error)?
-        .data;
-    let items: Vec<Value> = rows(&data).iter().map(|r| to_item(&st, r)).collect();
+        .map_err(query_error)?;
+    let items: Vec<Value> = data.iter().map(|r| to_item(&st, r)).collect();
     let stamp = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let filter_label = match facebook_filter(&q) {
         Some(true) => "na-facebooku",
