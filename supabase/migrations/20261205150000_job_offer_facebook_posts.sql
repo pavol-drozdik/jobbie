@@ -18,6 +18,7 @@ comment on table public.job_offer_facebook_posts is
 
 alter table public.job_offer_facebook_posts enable row level security;
 
+drop policy if exists "deny job_offer_facebook_posts for clients" on public.job_offer_facebook_posts;
 create policy "deny job_offer_facebook_posts for clients"
   on public.job_offer_facebook_posts for all
   using (false)
