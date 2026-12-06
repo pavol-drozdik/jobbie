@@ -22,7 +22,7 @@
     "jobbie-admin": "file:..",
     "primeicons": "^7.0.0",
     "primevue": "^4.5.5",
-    "tailwindcss": "^4.3.2",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
