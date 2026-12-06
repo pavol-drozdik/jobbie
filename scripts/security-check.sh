@@ -5,6 +5,13 @@ set -eu
 cd "$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 FAILED=0
 
+# Every check below hides rg errors (2>/dev/null). Without ripgrep the "forbidden pattern" checks
+# would silently pass and the "required pattern" checks would report false failures.
+if ! command -v rg >/dev/null 2>&1; then
+  echo "security-check: ripgrep (rg) is required - install it (apt-get install ripgrep / brew install ripgrep / winget install BurntSushi.ripgrep.MSVC)" >&2
+  exit 2
+fi
+
 warn() { echo "security-check: $1"; FAILED=1; }
 
 # Client must not grant credits

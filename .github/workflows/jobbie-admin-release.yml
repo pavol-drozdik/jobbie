@@ -12,24 +12,35 @@ on:
       - 'admin-v*'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: jobbie-admin-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   resolve-version:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
     steps:
       - id: version
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             v="${GITHUB_REF_NAME#admin-v}"
           else
-            v="${{ inputs.version }}"
+            v="${INPUT_VERSION}"
           fi
           v="${v#v}"
+          if [[ ! "${v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "Invalid semver: ${v}" >&2
+            exit 1
+          fi
           echo "tag=v${v}" >> "$GITHUB_OUTPUT"
           echo "version=${v}" >> "$GITHUB_OUTPUT"
 
@@ -80,6 +91,13 @@ jobs:
         run: node scripts/set-package-version.cjs
         env:
           RELEASE_VERSION: ${{ needs.resolve-version.outputs.tag }}
+
+      # tauri-build validates the bundled resources and `frontendDist` even for `cargo test`; both are
+      # gitignored, so a clean checkout needs placeholders (real values are written further below).
+      - name: Create placeholder bundle files
+        run: |
+          node scripts/prepare-bundle.cjs
+          mkdir -p app/dist
 
       - name: Rust unit tests
         run: npm test
@@ -150,7 +168,9 @@ jobs:
 
   release:
     needs: [resolve-version, build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v5
         with:

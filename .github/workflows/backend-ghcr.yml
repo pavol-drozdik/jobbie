@@ -35,6 +35,7 @@ jobs:
       image: ${{ steps.tags.outputs.image }}
       version: ${{ steps.tags.outputs.version }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: backend-ts
@@ -77,12 +78,19 @@ jobs:
       - name: Set image tags
         id: tags
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
+          set -euo pipefail
           OWNER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
           IMAGE="ghcr.io/${OWNER}/jobbie-backend"
-          INPUT_VERSION="${{ github.event.inputs.version }}"
 
           if [[ -n "${INPUT_VERSION}" ]]; then
+            # Docker tag charset only; also keeps the value inert in the shell/outputs.
+            if [[ ! "${INPUT_VERSION}" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+              echo "Invalid image tag: ${INPUT_VERSION}" >&2
+              exit 1
+            fi
             VERSION="${INPUT_VERSION}"
           elif [[ "${GITHUB_REF}" == refs/tags/backend-v* ]]; then
             VERSION="${GITHUB_REF_NAME#backend-v}"
@@ -144,10 +152,13 @@ jobs:
       - name: Resolve GHCR login user
         id: ghcr
         shell: bash
+        env:
+          STAGING_GHCR_USER: ${{ secrets.STAGING_GHCR_USER }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
-          USER="${{ secrets.STAGING_GHCR_USER }}"
+          USER="${STAGING_GHCR_USER}"
           if [[ -z "${USER}" ]]; then
-            USER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+            USER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           fi
           echo "user=${USER}" >> "${GITHUB_OUTPUT}"
 
@@ -216,13 +227,17 @@ jobs:
       - name: Resolve GHCR login user
         id: ghcr
         shell: bash
+        env:
+          PROD_GHCR_USER: ${{ secrets.PROD_GHCR_USER }}
+          STAGING_GHCR_USER: ${{ secrets.STAGING_GHCR_USER }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
-          USER="${{ secrets.PROD_GHCR_USER }}"
+          USER="${PROD_GHCR_USER}"
           if [[ -z "${USER}" ]]; then
-            USER="${{ secrets.STAGING_GHCR_USER }}"
+            USER="${STAGING_GHCR_USER}"
           fi
           if [[ -z "${USER}" ]]; then
-            USER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+            USER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           fi
           echo "user=${USER}" >> "${GITHUB_OUTPUT}"
 

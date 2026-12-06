@@ -17,6 +17,10 @@ on:
       - 'scripts/security-check.sh'
       - '.github/workflows/backend-ci.yml'
 
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Least-privilege default; individual jobs grant only what they need.
 permissions:
   contents: read
@@ -24,6 +28,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend-ts
@@ -53,6 +58,7 @@ jobs:
   # Validates PWA code when app-pwa/** is in the workflow path filter.
   pwa-build-and-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app-pwa
@@ -83,6 +89,7 @@ jobs:
   # those are tracked separately via Dependabot.
   npm-audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend-ts
@@ -102,6 +109,7 @@ jobs:
   # scripts/security-check.sh for the full list of patterns.
   security-check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Install ripgrep
@@ -111,6 +119,7 @@ jobs:
 
   pwa-npm-audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app-pwa

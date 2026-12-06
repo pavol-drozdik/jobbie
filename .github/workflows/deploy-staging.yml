@@ -13,7 +13,11 @@ permissions:
 jobs:
   deploy:
     name: Deploy backend to staging VPS
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-backend-staging
+      cancel-in-progress: false
     environment: staging
     steps:
       - uses: actions/checkout@v5
@@ -21,18 +25,29 @@ jobs:
       - name: Resolve GHCR image
         id: image
         shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
-          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          set -euo pipefail
+          if [[ ! "${INPUT_VERSION}" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+            echo "Invalid image tag: ${INPUT_VERSION}" >&2
+            exit 1
+          fi
+          OWNER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           echo "image=ghcr.io/${OWNER}/jobbie-backend" >> "${GITHUB_OUTPUT}"
-          echo "version=${{ github.event.inputs.version }}" >> "${GITHUB_OUTPUT}"
+          echo "version=${INPUT_VERSION}" >> "${GITHUB_OUTPUT}"
 
       - name: Resolve GHCR login user
         id: ghcr
         shell: bash
+        env:
+          STAGING_GHCR_USER: ${{ secrets.STAGING_GHCR_USER }}
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
-          USER="${{ secrets.STAGING_GHCR_USER }}"
+          USER="${STAGING_GHCR_USER}"
           if [[ -z "${USER}" ]]; then
-            USER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+            USER="$(echo "${REPO_OWNER}" | tr '[:upper:]' '[:lower:]')"
           fi
           echo "user=${USER}" >> "${GITHUB_OUTPUT}"
 

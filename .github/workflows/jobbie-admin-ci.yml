@@ -1,0 +1,76 @@
+name: jobbie-admin-ci
+
+# Checks the desktop admin (Tauri + Vue) on pull requests so a broken admin is caught
+# before an `admin-v*` release build, not during it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [staging, main]
+    paths:
+      - 'jobbie-admin/**'
+      - '.github/workflows/jobbie-admin-ci.yml'
+  pull_request:
+    paths:
+      - 'jobbie-admin/**'
+      - '.github/workflows/jobbie-admin-ci.yml'
+
+concurrency:
+  group: jobbie-admin-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ui-typecheck:
+    name: Vue type-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: jobbie-admin/app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: jobbie-admin/app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: vue-tsc
+        run: npx vue-tsc --noEmit
+
+  rust-tests:
+    name: Rust unit tests
+    # Windows avoids the webkit2gtk system packages Tauri needs on Linux; tests are platform-neutral.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: jobbie-admin
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: jobbie-admin/src-tauri -> target
+
+      # tauri-build checks the bundled resources and `frontendDist` even for `cargo test`.
+      - name: Create placeholder bundle files
+        run: |
+          node scripts/prepare-bundle.cjs
+          mkdir -p app/dist
+
+      - name: cargo test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib

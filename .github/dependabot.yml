@@ -56,3 +56,60 @@ updates:
     labels:
       - dependencies
       - ci
+
+  # Desktop admin (Tauri): JS tooling, Vue UI, Rust crates
+  - package-ecosystem: npm
+    directory: /jobbie-admin
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - admin
+    groups:
+      tauri:
+        patterns:
+          - '@tauri-apps/*'
+
+  - package-ecosystem: npm
+    directory: /jobbie-admin/app
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - admin
+    groups:
+      primevue:
+        patterns:
+          - 'primevue'
+          - '@primeuix/*'
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: cargo
+    directory: /jobbie-admin/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - admin
+    groups:
+      tauri:
+        patterns:
+          - 'tauri*'
+
+  # Backend container base image
+  - package-ecosystem: docker
+    directory: /websupport-vps-deployment
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+      - infra

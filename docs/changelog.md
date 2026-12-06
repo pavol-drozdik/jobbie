@@ -1,4 +1,16 @@
-﻿## 2026-12-06 — PWA/API bug sweep
+﻿## 2026-12-06 — CI: workflow hardening and fixes
+
+Why: audit of every GitHub Actions file. One workflow could not pass on a clean checkout, several interpolated untrusted input into shell, and the new admin app had no PR checks.
+
+- **Fix — `jobbie-admin-release`:** the "Rust unit tests" step failed on a clean checkout (`resource path ..uild\github-update-token doesn't exist`): `tauri-build` validates the gitignored bundle resources and `app/dist` even for `cargo test`. A placeholder step (`prepare-bundle.cjs` + `mkdir app/dist`) now runs first. Reproduced locally by hiding those files.
+- **Security — script injection:** `workflow_dispatch` inputs and secrets were interpolated directly into `run:` scripts (`backend-ghcr`, `deploy-staging`, `deploy-production`, `jobbie-admin-release`, `pwa-cloudflare-deploy`). They now go through `env:` and are validated (image tag charset, semver, Pages project/branch names); the Wrangler call builds its args as an array.
+- **New `jobbie-admin-ci`:** `vue-tsc` and `cargo test` on PRs/pushes touching `jobbie-admin/**`, so a broken admin is caught before an `admin-v*` release.
+- **Hygiene:** concurrency groups (cancel superseded PR runs; never cancel a deploy), job timeouts, runners pinned to `ubuntu-24.04`, release workflow defaults to `contents: read` (write only on the release job), CodeQL also scans `actions` workflows (as its header already claimed).
+- **Dependabot:** added `jobbie-admin` (npm root + app, cargo) and the backend Dockerfile.
+- **`scripts/security-check.sh`:** exits with a clear message when `rg` is missing (previously forbidden-pattern checks silently passed and required-pattern checks reported false failures).
+- **Not verified:** the workflows were parsed as YAML but not executed or run through `actionlint` (no `gh`/`actionlint` available locally); deploy jobs are untested until they run on GitHub.
+
+## 2026-12-06 — PWA/API bug sweep
 
 Why: a type-check pass found runtime bugs hiding behind type errors.
 

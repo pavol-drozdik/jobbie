@@ -7,9 +7,17 @@ on:
       - '.github/workflows/pwa-bundle-budget.yml'
   workflow_dispatch:
 
+concurrency:
+  group: pwa-bundle-budget-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   analyze:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app-pwa
