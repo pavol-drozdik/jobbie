@@ -38,6 +38,24 @@ describe('buildJobPostingJsonLd', () => {
     expect(ld.baseSalary).toBeDefined()
   })
 
+  it('uses salary_min / salary_max as a range when there is no fixed amount', () => {
+    const job = {
+      id: 'job-range',
+      title: 'Skladník',
+      description: 'Popis',
+      created_at: '2026-01-01T00:00:00Z',
+      compensation_amount: null,
+      salary_min: 900,
+      salary_max: 1200,
+    } as Job
+    const ld = buildJobPostingJsonLd(job, siteUrl)
+    const value = (ld.baseSalary as { value: Record<string, unknown> }).value
+    expect(value.minValue).toBe(900)
+    expect(value.maxValue).toBe(1200)
+    expect(value.unitText).toBe('MONTH')
+    expect(value.value).toBeUndefined()
+  })
+
   it('includes identifier and application contact', () => {
     const job = {
       id: 'job-3',

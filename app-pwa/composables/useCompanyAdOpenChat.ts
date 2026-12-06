@@ -1,3 +1,4 @@
+import { parseSafeApiErrorMessage } from '~/utils/safe-user-messages'
 import { ROUTES } from '~/utils/app-routes'
 
 export type CompanyAdOpenChatResult = { room_id: string }
@@ -15,11 +16,7 @@ export function useCompanyAdOpenChat() {
       { method: 'POST', body: {} },
     )
     if (!res.ok) {
-      const msg =
-        typeof res.error === 'string'
-          ? res.error
-          : (res.error as { message?: string } | undefined)?.message
-      return { ok: false, error: msg ?? 'Chyba' }
+      return { ok: false, error: parseSafeApiErrorMessage(res, 'Chyba') }
     }
     if (!res.data?.room_id) {
       return { ok: false, error: 'Prázdna odpoveď' }

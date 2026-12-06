@@ -220,7 +220,9 @@ export function useChatSocket(roomIdRef: MaybeRefOrGetter<string>) {
       reply_quote,
     }
     if (plain.kind === 'text') return base
-    if (options?.deferMedia && (plain.kind === 'image' || plain.kind === 'file') && !plain.file_iv_b64) {
+    // Legacy-encrypted images (file_iv_b64) are resolved below; every other media message can defer.
+    const isLegacyEncryptedImage = plain.kind === 'image' && !!plain.file_iv_b64
+    if (options?.deferMedia && (plain.kind === 'image' || plain.kind === 'file') && !isLegacyEncryptedImage) {
       return base
     }
     if (plain.kind === 'image') {

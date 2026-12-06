@@ -98,15 +98,26 @@ export function buildJobPostingJsonLd(job: Job, siteUrl: string): JsonLdObject {
   if (job.application_deadline) {
     payload.validThrough = job.application_deadline
   }
-  const pay = job.compensation_amount ?? job.salary_amount
-  if (pay != null && Number.isFinite(Number(pay))) {
+  const unitText = job.compensation_type === 'hourly' || job.salary_type === 'hourly' ? 'HOUR' : 'MONTH'
+  const num = (v: unknown): number | null => (v != null && Number.isFinite(Number(v)) ? Number(v) : null)
+  const pay = num(job.compensation_amount)
+  const minPay = num(job.salary_min)
+  const maxPay = num(job.salary_max)
+  if (pay != null) {
+    payload.baseSalary = {
+      '@type': 'MonetaryAmount',
+      currency: 'EUR',
+      value: { '@type': 'QuantitativeValue', value: pay, unitText },
+    }
+  } else if (minPay != null || maxPay != null) {
     payload.baseSalary = {
       '@type': 'MonetaryAmount',
       currency: 'EUR',
       value: {
         '@type': 'QuantitativeValue',
-        value: Number(pay),
-        unitText: job.compensation_type === 'hourly' || job.salary_type === 'hourly' ? 'HOUR' : 'MONTH',
+        ...(minPay != null ? { minValue: minPay } : {}),
+        ...(maxPay != null ? { maxValue: maxPay } : {}),
+        unitText,
       },
     }
   }

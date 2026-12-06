@@ -11,7 +11,7 @@ export function isPublicHttpImageUrl(value: string | null | undefined): boolean 
 
 type CvPhotoApi = (
   path: string,
-) => Promise<ApiResponse<{ url: string }>>
+) => Promise<ApiResponse<{ url: string; expires_in_seconds?: number }>>
 
 /** Viewable URL for `<img>` — public URL or short-lived signed URL from Nest. */
 export async function resolveCvPhotoDisplayUrl(
@@ -35,7 +35,7 @@ export async function resolveCvPhotoDisplayUrl(
   if (cached) {
     return cached
   }
-  const res = await api<{ url: string; expires_in_seconds?: number }>(
+  const res = await api(
     `/api/cv/${encodeURIComponent(cvId)}/photo-url`,
   )
   const resolved = res.data?.url?.trim() ?? ''

@@ -27,6 +27,8 @@ export type Job = {
   show_exact_address?: boolean
   expires_at: string | null
   is_draft: boolean
+  /** Not returned by the public API today; kept so SEO code can defensively exclude deleted jobs. */
+  is_deleted?: boolean
   is_active: boolean
   created_at: string
   updated_at: string

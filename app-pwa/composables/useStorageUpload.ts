@@ -1,4 +1,5 @@
 import { useApi } from '~/composables/useApi'
+import { parseSafeApiErrorMessage } from '~/utils/safe-user-messages'
 import type { CvHeaderResponseDto } from '~/types/cv'
 import type {
   StorageChatMediaUploadResponse,
@@ -50,7 +51,7 @@ export function useStorageUpload() {
       body,
     })
     if (!res.ok || !res.data?.uploadId || !res.data.token) {
-      const msg = res.error?.message ?? 'Nepodarilo sa pripraviť nahrávanie.'
+      const msg = parseSafeApiErrorMessage(res, 'Nepodarilo sa pripraviť nahrávanie.')
       throw new Error(msg)
     }
     return res.data
@@ -110,12 +111,12 @@ export function useStorageUpload() {
         },
       )
       if (!retry.ok || !retry.data?.publicUrl) {
-        throw new Error(retry.error?.message ?? 'Dokončenie nahrávania zlyhalo.')
+        throw new Error(parseSafeApiErrorMessage(retry, 'Dokončenie nahrávania zlyhalo.'))
       }
       return retry.data
     }
     if (!res.ok || !res.data?.publicUrl) {
-      throw new Error(res.error?.message ?? 'Dokončenie nahrávania zlyhalo.')
+      throw new Error(parseSafeApiErrorMessage(res, 'Dokončenie nahrávania zlyhalo.'))
     }
     return res.data
   }
@@ -141,12 +142,12 @@ export function useStorageUpload() {
         },
       )
       if (!retry.ok || !retry.data?.storage_path) {
-        throw new Error(retry.error?.message ?? 'Dokončenie nahrávania zlyhalo.')
+        throw new Error(parseSafeApiErrorMessage(retry, 'Dokončenie nahrávania zlyhalo.'))
       }
       return retry.data
     }
     if (!res.ok || !res.data?.storage_path) {
-      throw new Error(res.error?.message ?? 'Dokončenie nahrávania zlyhalo.')
+      throw new Error(parseSafeApiErrorMessage(res, 'Dokončenie nahrávania zlyhalo.'))
     }
     return res.data
   }
@@ -204,7 +205,7 @@ export function useStorageUpload() {
       },
     )
     if (!res.ok || (!res.data?.photo_url && !res.data?.photo_storage_path)) {
-      throw new Error(res.error?.message ?? 'Upload zlyhal')
+      throw new Error(parseSafeApiErrorMessage(res, 'Upload zlyhal'))
     }
     return res.data
   }
