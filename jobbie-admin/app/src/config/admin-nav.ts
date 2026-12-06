@@ -40,6 +40,13 @@ export const adminNavGroups: AdminNavGroup[] = [
     ],
   },
   {
+    id: 'finance',
+    label: 'Financie',
+    items: [
+      { to: '/payments', label: 'Platby', icon: 'pi pi-credit-card' },
+    ],
+  },
+  {
     id: 'data',
     label: 'Dáta',
     items: [
