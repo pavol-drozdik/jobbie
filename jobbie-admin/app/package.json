@@ -20,7 +20,7 @@
     "@tiptap/vue-3": "^3.35.1",
     "chart.js": "^4.4.9",
     "jobbie-admin": "file:..",
-    "primeicons": "^7.0.0",
+    "primeicons": "^8.1.0",
     "primevue": "^4.5.5",
     "tailwindcss": "^4.3.2",
     "vue": "^3.5.13",
