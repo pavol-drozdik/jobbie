@@ -10,21 +10,21 @@
   },
   "dependencies": {
     "@primevue/themes": "^4.5.4",
-    "@supabase/supabase-js": "^2.106.1",
-    "@tailwindcss/vite": "^4.3.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
     "@tiptap/extension-placeholder": "^3.35.1",
     "@tiptap/extension-underline": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
     "@tiptap/vue-3": "^3.35.1",
-    "chart.js": "^4.4.9",
+    "chart.js": "^4.6.2",
     "jobbie-admin": "file:..",
     "primeicons": "^7.0.0",
     "primevue": "^4.5.5",
     "tailwindcss": "^4.3.2",
     "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
