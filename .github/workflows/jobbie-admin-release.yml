@@ -64,9 +64,9 @@ jobs:
       VERSION: ${{ needs.resolve-version.outputs.version }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -160,7 +160,7 @@ jobs:
           tar -czf "release/JOBBIE-Admin-${VERSION}-mac.app.tar.gz" -C "$bundle/macos" "JOBBIE Admin.app"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: jobbie-admin-${{ matrix.platform }}
           path: jobbie-admin/release/JOBBIE-Admin-*
@@ -172,7 +172,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: jobbie-admin-*
           merge-multiple: true
@@ -182,7 +182,7 @@ jobs:
         run: find release-artifacts -type f
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.resolve-version.outputs.tag }}
           name: JOBBIE Admin ${{ needs.resolve-version.outputs.tag }}
