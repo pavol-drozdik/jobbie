@@ -20,7 +20,7 @@ jobs:
       cancel-in-progress: false
     environment: staging
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Resolve GHCR image
         id: image
@@ -52,7 +52,7 @@ jobs:
           echo "user=${USER}" >> "${GITHUB_OUTPUT}"
 
       - name: Upload deploy artifacts
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.STAGING_SSH_USER }}
@@ -61,7 +61,7 @@ jobs:
           target: /tmp/jobbie-deploy/
 
       - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         env:
           BACKEND_VERSION: ${{ steps.image.outputs.version }}
           GHCR_IMAGE: ${{ steps.image.outputs.image }}
