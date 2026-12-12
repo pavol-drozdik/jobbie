@@ -75,5 +75,10 @@ export type AdminAnalyticsSummary = {
     active_users_distinct: number
     suspended_accounts_now: number
     closed_accounts_now: number
+    /** null when migration 20261212120000 has not been applied */
+    total_registered_now: number | null
+    total_company_now: number | null
+    total_individual_now: number | null
+    registered_before_period: number | null
   } | null
 }
