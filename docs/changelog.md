@@ -1,4 +1,13 @@
-﻿## 2026-12-06 — Admin: Google JSON and SSH key from the bundled env
+﻿## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
+
+Why: Účty could only search for one user at a time, and Analytics had no total number of registered accounts or growth curve, so there was no way to see how fast signups grow.
+
+- **Účty (`/users`)**: paged list of registered users, newest first, with role and status filters, search by e-mail/name substring or UUID, and row actions (detail, suspend / restore, audit, Podpora, copy e-mail). New endpoint `GET /api/admin/users` (`users` scope; keyset cursor; exact total).
+- **Analytics → Používatelia**: total registered accounts (company / individual), new accounts in the period with % growth, and a cumulative daily curve starting from the real pre-period total.
+- **Migration `20261212120000_admin_users_list_and_growth.sql`** (must be applied first): `admin_users_list` (service_role only, joins `profiles` and `auth.users`), an index for newest-first paging, and four new keys in `admin_analytics_users_breakdown`. Until it runs, the list shows a migration error and Analytics shows a hint.
+- Not included on purpose: bulk actions, user export, closing accounts or credit changes from the list (they stay in Podpora).
+
+## 2026-12-06 — Admin: Google JSON and SSH key from the bundled env
 
 Why: after the 2.0 rewrite, Analytics said `GOOGLE_SERVICE_ACCOUNT_JSON is missing or invalid JSON` and the Infra page said `SSH: Cannot parse SSH private key`, although the GitHub secrets were unchanged. The Rust `.env` reader (a) read one line at a time, so the multi-line PEM that the CI step writes in quotes was cut after its first line, and (b) decoded `\n` in the wrong order, which broke the `private_key` inside the service-account JSON. It now reads multi-line quoted values, decodes escapes in one pass and tolerates CRLF; tests cover both cases. Needs a new release build (the config is baked in at build time).
 

@@ -64,6 +64,7 @@ App icons: `jobbie-admin/build/icon.{svg,icns,ico}` → copied to `src-tauri/ico
 | POST | `/api/admin/moderation/reports/:id/claim` |
 | POST | `/api/admin/moderation/reports/:id/dismiss` (`resolution_code`, `note`; audit `moderation.report.dismissed`) |
 | POST | `/api/admin/moderation/reports/:id/hide` (`job_offer`, `company_profile`, `company_ad`, `banner_ad`; audit `moderation.report.content_hidden`) |
+| GET | `/api/admin/users` (paged list, newest first: `q` e-mail/name/company substring or UUID, `role`: `company` \| `individual`, `status`: `active` \| `suspended` \| `closed`, `limit` 1–100 (default 25), `cursor`; returns `items`, exact `total`, `next_cursor`; `users` scope; needs migration `20261212120000`) |
 | GET | `/api/admin/users/search` |
 | GET | `/api/admin/users/:id` |
 | GET | `/api/admin/users/:id/billing` |
@@ -175,13 +176,15 @@ User-facing content reports remain on the main API: `POST /api/reports`. Public 
 
 **Large exports:** PostgREST caps a response at `max_rows` (1000). Exports page through with `supabase::fetch_all`; the job listings and contract withdrawal exports stopped at 1000 rows before this.
 
+**Analytics — registered users:** `users_breakdown` also carries `total_registered_now` (not deleted; split `total_company_now` / `total_individual_now`) and `registered_before_period`. The **Používatelia** section shows the total, net new accounts in the period with % growth against the pre-period base, and a cumulative daily curve (`registered_before_period` + running `timeseries_daily.signups`). Without migration `20261212120000_admin_users_list_and_growth.sql` these keys are `null` and the section shows a migration hint.
+
 **Analytics UI:** presets 7 / 30 / 90 days and **Vlastné** (custom `from`/`to`, max 366 days); saved presets in `localStorage`; KPI grid shows % change vs prior equal-length period; **Export CSV** from current summary; **Web & marketing** uses `GET /api/admin/analytics/external` (PostHog, GA4, Microsoft Clarity, Google Search Console — each optional via the admin `.env`; **Test pripojenia** → `GET /api/admin/analytics/external/test`). Set `PWA_PUBLIC_URL` (or `JOBBIE_PUBLIC_URL`) for moderation deep links.
 
 **Moderácia** (`/moderation`): oldest-first content-reports queue; `>24h` escalated styling; `resolution_code` on dismiss/hide; optional claim; enriched previews + support links; sidebar badge from `reports/count` (nav hidden on 403). **Skryť obsah** hides the reported entity only (e.g. public profile off) — it does **not** ban login. **Pozastaviť účet** on `company_profile` reports calls `POST /api/admin/users/:id/suspend` (same as Účty). List/count endpoints do **not** require step-up; claim/dismiss/hide POSTs use `@RequireRecentLogin()`.
 
 **Admin roles** (`profiles.app_role` must be `admin` to sign in): `profiles.admin_role` `analyst` (overview/analytics/audit only), `moderator` (+moderation/support/users), `super_admin` (all). Null `admin_role` + `app_role=admin` → super_admin.
 
-**Účty:** search by email/name/UUID; detail with credits and last sign-in; suspend/unsuspend; **Zobraziť v audite** (`/audit?user_id=`).
+**Účty:** paged list of all registered users (newest first; name/company, e-mail, role, status, registered, last sign-in) with role/status filters, a search box (e-mail or name substring, or UUID) and **Načítať ďalšie**. Row actions: detail, **Pozastaviť / Obnoviť** (optional reason from the filter bar, confirm dialog, row updates in place), **Zobraziť v audite** (`/audit?user_id=`), Podpora, copy e-mail. Closing an account, credits and GDPR export stay in Podpora. Deleted profiles are not listed. The list is one SQL function (`admin_users_list`, joins `profiles` and `auth.users`), so e-mail search is a real substring match; there is no export.
 
 **Notifications:** audience `all` / `company` / `individual`; recipient count before send.
 
