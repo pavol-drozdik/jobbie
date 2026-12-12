@@ -132,8 +132,10 @@ as $$
   );
 $$;
 
-revoke all on function public.admin_users_list(text, text, text, int, timestamptz, uuid) from public;
+-- Supabase default privileges grant new functions to anon/authenticated directly, so
+-- revoking from public alone is not enough (these return e-mails).
+revoke all on function public.admin_users_list(text, text, text, int, timestamptz, uuid) from public, anon, authenticated;
 grant execute on function public.admin_users_list(text, text, text, int, timestamptz, uuid) to service_role;
 
-revoke all on function public.admin_analytics_users_breakdown(timestamptz, timestamptz) from public;
+revoke all on function public.admin_analytics_users_breakdown(timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.admin_analytics_users_breakdown(timestamptz, timestamptz) to service_role;
