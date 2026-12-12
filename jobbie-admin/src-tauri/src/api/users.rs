@@ -15,10 +15,11 @@ use crate::auth::{authorize, Access, Scope};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 use crate::supabase::{rows, Row};
-use crate::util::{body_obj, query_map, str_or_empty, uuid_param, Q, V};
+use crate::util::{body_obj, is_uuid, parse_iso, query_map, str_or_empty, uuid_param, Q, V};
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/admin/users", get(list))
         .route("/admin/users/search", get(search))
         .route("/admin/users/{id}", get(detail))
         .route("/admin/users/{id}/billing", get(billing))
@@ -92,6 +93,113 @@ async fn profile_item(st: &AppState, id: &str) -> Option<Value> {
         return None;
     }
     Some(search_item(&r.data, lookup_email(st, id).await))
+}
+
+const LIST_MIGRATION_HINT: &str =
+    "Chýba migrácia 20261212120000_admin_users_list_and_growth.sql (admin_users_list).";
+
+/// Keyset cursor: `<created_at>|<id>` of the last row on the previous page.
+pub(crate) fn encode_cursor(created_at: &str, id: &str) -> String {
+    format!("{created_at}|{id}")
+}
+
+/// Strict inverse of [`encode_cursor`]; `None` for anything that is not a timestamp and a UUID.
+pub(crate) fn parse_cursor(raw: &str) -> Option<(String, String)> {
+    let mut parts = raw.split('|');
+    let (ts, id) = (parts.next()?, parts.next()?);
+    if parts.next().is_some() || parse_iso(ts).is_none() || !is_uuid(id) {
+        return None;
+    }
+    Some((ts.to_string(), id.to_string()))
+}
+
+pub(crate) fn next_cursor(items: &[Value], has_more: bool) -> Option<String> {
+    if !has_more {
+        return None;
+    }
+    let last = items.last()?;
+    let created_at = last.get("created_at")?.as_str()?;
+    let id = last.get("id")?.as_str()?;
+    Some(encode_cursor(created_at, id))
+}
+
+pub(crate) fn list_rpc_args(
+    q: Option<&str>,
+    role: Option<&str>,
+    status: Option<&str>,
+    limit: i64,
+    cursor: Option<(String, String)>,
+) -> Value {
+    let (before_created, before_id) = match cursor {
+        Some((ts, id)) => (json!(ts), json!(id)),
+        None => (Value::Null, Value::Null),
+    };
+    json!({
+        "p_q": q,
+        "p_role": role,
+        "p_status": status,
+        "p_limit": limit,
+        "p_before_created": before_created,
+        "p_before_id": before_id,
+    })
+}
+
+/// Paged list of registered users (newest first) with e-mail and last sign-in.
+async fn list(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> ApiResult<Json<Value>> {
+    authorize(&st, &h, Access::admin(&[Scope::Users])).await?;
+    // Empty params ("role=") mean "not set", not "invalid".
+    let m: Map<String, Value> = query_map(&q)
+        .into_iter()
+        .filter(|(_, v)| v.as_str().map_or(true, |s| !s.trim().is_empty()))
+        .collect();
+    let mut v = V::new();
+    let term = v.opt_str(&m, "q", 200);
+    let role = v.opt_enum(&m, "role", &["company", "individual"]);
+    let status = v.opt_enum(&m, "status", &["active", "suspended", "closed"]);
+    let limit = v.opt_int(&m, "limit", 1, 100).unwrap_or(25);
+    let cursor = match v.opt_str(&m, "cursor", 200) {
+        Some(raw) => {
+            let parsed = parse_cursor(raw.trim());
+            if parsed.is_none() {
+                v.err("cursor is invalid");
+            }
+            parsed
+        }
+        None => None,
+    };
+    v.finish()?;
+
+    let args = list_rpc_args(
+        term.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        role.as_deref(),
+        status.as_deref(),
+        limit,
+        cursor,
+    );
+    let data = st
+        .supabase
+        .rpc("admin_users_list", args)
+        .await
+        .map_err(|e| {
+            tracing::warn!("admin users list failed: {}", e.message);
+            if e.message.contains("admin_users_list") {
+                ApiError::server(LIST_MIGRATION_HINT)
+            } else {
+                ApiError::server(format!("Users: {}", e.message))
+            }
+        })?
+        .data;
+    let items: Vec<Value> = data
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let has_more = data.get("has_more").and_then(Value::as_bool).unwrap_or(false);
+    Ok(Json(json!({
+        "next_cursor": next_cursor(&items, has_more),
+        "total": data.get("total").cloned().unwrap_or(json!(0)),
+        "items": items,
+    })))
 }
 
 async fn search(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -> ApiResult<Json<Value>> {
@@ -612,5 +720,63 @@ mod tests {
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
         assert!(z.by_name("data.json").is_ok());
         assert!(z.by_name("README.txt").is_ok());
+    }
+
+    const UUID: &str = "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b";
+    const TS: &str = "2026-12-12T10:00:00.123456+00:00";
+
+    #[test]
+    fn cursor_roundtrip() {
+        let c = encode_cursor(TS, UUID);
+        assert_eq!(parse_cursor(&c), Some((TS.to_string(), UUID.to_string())));
+    }
+
+    #[test]
+    fn cursor_rejects_garbage() {
+        for bad in [
+            "",
+            "x",
+            "2026-12-12|not-a-uuid",
+            &format!("nope|{UUID}"),
+            &format!("{TS}|{UUID}|extra"),
+        ] {
+            assert_eq!(parse_cursor(bad), None, "cursor {bad:?} must be rejected");
+        }
+    }
+
+    #[test]
+    fn rpc_args_nulls_when_absent() {
+        let a = list_rpc_args(None, None, None, 25, None);
+        assert_eq!(a["p_q"], Value::Null);
+        assert_eq!(a["p_role"], Value::Null);
+        assert_eq!(a["p_status"], Value::Null);
+        assert_eq!(a["p_limit"], json!(25));
+        assert_eq!(a["p_before_created"], Value::Null);
+        assert_eq!(a["p_before_id"], Value::Null);
+    }
+
+    #[test]
+    fn rpc_args_pass_q_literally_and_cursor_parts() {
+        let q = "50%_off,'\\";
+        let a = list_rpc_args(
+            Some(q),
+            Some("company"),
+            Some("suspended"),
+            10,
+            Some((TS.to_string(), UUID.to_string())),
+        );
+        assert_eq!(a["p_q"], json!(q));
+        assert_eq!(a["p_role"], json!("company"));
+        assert_eq!(a["p_status"], json!("suspended"));
+        assert_eq!(a["p_before_created"], json!(TS));
+        assert_eq!(a["p_before_id"], json!(UUID));
+    }
+
+    #[test]
+    fn next_cursor_only_when_more_rows() {
+        let items = vec![json!({ "id": UUID, "created_at": TS })];
+        assert_eq!(next_cursor(&items, false), None);
+        assert_eq!(next_cursor(&items, true), Some(encode_cursor(TS, UUID)));
+        assert_eq!(next_cursor(&[], true), None);
     }
 }

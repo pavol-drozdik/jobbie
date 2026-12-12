@@ -231,7 +231,9 @@ async fn summary(State(st): State<AppState>, h: HeaderMap, Query(q): Query<Q>) -
             "chat_messages_in_period", "content_reports_open_now", "content_reports_opened_in_period",
         ], &[]),
         "users_breakdown": pick(&users,
-            &["signups_company", "signups_individual", "active_users_distinct", "suspended_accounts_now", "closed_accounts_now"], &[]),
+            &["signups_company", "signups_individual", "active_users_distinct", "suspended_accounts_now", "closed_accounts_now"],
+            // Added by 20261212120000: null (not 0) when the migration has not run yet.
+            &["total_registered_now", "total_company_now", "total_individual_now", "registered_before_period"]),
     })))
 }
 
