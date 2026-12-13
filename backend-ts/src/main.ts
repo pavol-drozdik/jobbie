@@ -17,6 +17,7 @@ import {
   isNodeProduction,
   parseCorsOriginsFromEnv,
 } from './common/runtime-env.util';
+import { trustReverseProxy } from './common/trust-proxy.util';
 
 const MAX_CSP_REPORT_BYTES = 8_192;
 
@@ -36,6 +37,7 @@ async function bootstrap() {
     process.exit(1);
   }
   const app = await NestFactory.create(AppModule, { bodyParser: false });
+  trustReverseProxy(app.getHttpAdapter().getInstance());
   app.use(helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'none'"] } },
     crossOriginResourcePolicy: { policy: 'cross-origin' },

@@ -15,7 +15,7 @@
  *     produces a pre-bundled single file that Wrangler deploys without re-bundling
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, renameSync, rmSync } from 'node:fs'
+import { appendFileSync, existsSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -87,3 +87,20 @@ rmSync(workerDir, { recursive: true, force: true })  // delete the directory
 renameSync(tempFile, workerFile)       // rename temp → dist/_worker.js (file)
 
 console.log('[post-build] Worker bundle ready as dist/_worker.js (single file).')
+
+// ── Step 3: security headers for prerendered pages ────────────────────────────
+// Prerendered HTML (the homepage) is served as a static file and never reaches
+// server/middleware/security-headers.ts. `_headers` applies to static files only, so
+// worker responses do not get duplicates. Headers Pages already adds are left out.
+appendFileSync(
+  path.join(distDir, '_headers'),
+  [
+    '',
+    '/*',
+    '  X-Frame-Options: DENY',
+    "  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    '  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload',
+    '',
+  ].join('\n'),
+)
+console.log('[post-build] Security headers for static pages added to dist/_headers.')

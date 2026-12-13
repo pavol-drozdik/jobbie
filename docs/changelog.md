@@ -1,4 +1,13 @@
-﻿## 2026-12-13 — Invoices: correct supplier DIČ
+﻿## 2026-12-13 — Launch hardening: per-visitor rate limits, virus scanning, homepage headers
+
+Why: behind Caddy every request had the proxy's address, so rate limits were shared by all visitors (e.g. 15 new sessions per minute for the whole site). Checked on staging: two different visitors used up one counter.
+
+- API: `trustReverseProxy()` makes `req.ip` the visitor's address; only private proxy addresses are trusted.
+- `Caddyfile`: takes the visitor's address from Cloudflare (`CF-Connecting-IP`, trusted only from Cloudflare's ranges), passes it as a single `X-Forwarded-For`, and drops connections that bypass Cloudflare. Update the ranges if <https://www.cloudflare.com/ips-v4> changes. Caddyfile changes are not deployed by CI.
+- Production VPS: ClamAV runs as a server-local service (`docker-compose.override.yml`, `CLAMAV_HOST=clamav`, fail-closed), and Netdata alerts (CPU, RAM, disk, `/health`) go to Discord.
+- PWA: prerendered pages (homepage) get `X-Frame-Options`, HSTS and a `frame-ancestors` CSP through `_headers`.
+
+## 2026-12-13 — Invoices: correct supplier DIČ
 
 The default supplier DIČ had two digits swapped. It is now `2122259634`, as in registeruz.sk (IČO 56273975) and matching IČ DPH `SK2122259634`, which VIES reports as valid.
 
