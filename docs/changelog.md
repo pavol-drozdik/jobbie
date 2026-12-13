@@ -1,4 +1,12 @@
-﻿## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
+﻿## 2026-12-13 — Deploy: staging and production on one VPS
+
+Why: production moves from the Oracle free tier (ARM) to a paid x86 VPS that will also host staging, but both stacks used the same folder, ports and network names.
+
+- `docker-compose.yml`: data folder and Typesense host port are configurable (defaults unchanged); Caddy also loads `caddy-sites/*.caddy`; the API gets the network alias `jobbie-api`, which the `Caddyfile` now uses so staging can never receive live traffic.
+- `backend-ghcr` / `deploy-staging`: staging deploys to `/srv/jobbie-staging` (variable `STAGING_DEPLOY_ROOT`) with its own lock and upload folder; staging images are built for `linux/amd64` instead of `linux/arm64`.
+- Docs: the SSH hardening file is now `10-jobbie-hardening.conf`; as `99-…` it was silently overridden by Ubuntu's `50-cloud-init.conf`, leaving password login on. New section on sharing one VPS.
+
+## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
 
 Why: Účty could only search for one user at a time, and Analytics had no total number of registered accounts or growth curve, so there was no way to see how fast signups grow.
 

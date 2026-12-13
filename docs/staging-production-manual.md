@@ -407,13 +407,16 @@ usermod -aG sudo ubuntu
 Harden SSH (verify key login in a second terminal first):
 
 ```bash
-sudo tee /etc/ssh/sshd_config.d/99-jobbie-hardening.conf >/dev/null <<'EOF'
+# "10-" on purpose: sshd keeps the first value it reads, and cloud images ship
+# 50-cloud-init.conf with "PasswordAuthentication yes".
+sudo tee /etc/ssh/sshd_config.d/10-jobbie-hardening.conf >/dev/null <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 PubkeyAuthentication yes
 EOF
 sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'   # both must say: no
 ```
 
 ### 7.4 Copy deployment bundle
@@ -495,6 +498,25 @@ cd /srv/nestjs-typesense && sudo docker compose ps
 ```
 
 All services should be **healthy**.
+
+---
+
+## Staging and production on one VPS
+
+Both stacks can share a host. They differ only in folder and server-local settings:
+
+| | Production | Staging |
+|--|--|--|
+| Folder | `/srv/nestjs-typesense` | `/srv/jobbie-staging` (GitHub variable `STAGING_DEPLOY_ROOT` overrides it) |
+| `.env` extras | none | `COMPOSE_PROJECT_NAME=jobbie-staging`, `DATA_ROOT=/srv/jobbie-staging/data`, `TYPESENSE_HOST_PORT=8109` |
+| Caddy | runs here, owns ports 80/443 | not started; production Caddy serves it from `caddy-sites/staging.caddy` |
+
+- Server-local differences (Redis, shared network, staging memory/CPU limits) belong in `docker-compose.override.yml`. Deploys overwrite `docker-compose.yml`, never the override.
+- Caddy reaches production as `jobbie-api`, not `backend`: on a shared network both stacks answer to `backend`.
+- Staging images are built for `linux/amd64` only.
+- Use a separate Supabase project, Stripe test keys and, preferably, a domain outside `jobbie.sk`: production session cookies are set for `.jobbie.sk`.
+- Scheduled jobs have no lock across servers. Never run two production backends against the same database; the Typesense reindex script starts the scheduler too.
+- Schools are only indexed with `node dist/scripts/backfill-typesense.js --schools-only`; the default run covers jobs and profiles.
 
 ---
 

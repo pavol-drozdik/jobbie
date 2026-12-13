@@ -12,6 +12,8 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Extra sites on the same host (e.g. staging): one *.caddy file each.
+      - ./caddy-sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -39,7 +41,11 @@ services:
     expose:
       - "8000"
     networks:
-      - web
+      web:
+        aliases:
+          # Caddy uses this name, not "backend": a second stack on a shared
+          # network also answers to "backend" and would receive live traffic.
+          - jobbie-api
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -61,10 +67,10 @@ services:
       - "--listen-port=8108"
       - "--enable-cors=false"
     ports:
-      - "127.0.0.1:8108:8108"
+      - "127.0.0.1:${TYPESENSE_HOST_PORT:-8108}:8108"
     volumes:
-      - /srv/nestjs-typesense/data/typesense:/data
-      - /srv/nestjs-typesense/data/typesense-snapshots:/snapshots
+      - ${DATA_ROOT:-/srv/nestjs-typesense/data}/typesense:/data
+      - ${DATA_ROOT:-/srv/nestjs-typesense/data}/typesense-snapshots:/snapshots
     networks:
       - web
     healthcheck:

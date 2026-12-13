@@ -58,7 +58,7 @@ jobs:
           username: ${{ secrets.STAGING_SSH_USER }}
           key: ${{ secrets.STAGING_SSH_KEY }}
           source: "websupport-vps-deployment/scripts/deploy_backend.sh,websupport-vps-deployment/docker-compose.yml"
-          target: /tmp/jobbie-deploy/
+          target: /tmp/jobbie-deploy-staging/
 
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
@@ -68,25 +68,27 @@ jobs:
           GHCR_USER: ${{ steps.ghcr.outputs.user }}
           GHCR_TOKEN: ${{ secrets.STAGING_GHCR_TOKEN }}
           HEALTH_URL: ${{ vars.STAGING_HEALTH_URL }}
+          # Staging runs beside production on one VPS, in its own folder.
+          DEPLOY_ROOT: ${{ vars.STAGING_DEPLOY_ROOT || '/srv/jobbie-staging' }}
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.STAGING_SSH_USER }}
           key: ${{ secrets.STAGING_SSH_KEY }}
-          envs: BACKEND_VERSION,GHCR_IMAGE,GHCR_USER,GHCR_TOKEN,HEALTH_URL
+          envs: BACKEND_VERSION,GHCR_IMAGE,GHCR_USER,GHCR_TOKEN,HEALTH_URL,DEPLOY_ROOT
           script: |
             set -euo pipefail
-            sudo install -m 755 /tmp/jobbie-deploy/websupport-vps-deployment/scripts/deploy_backend.sh \
-              /srv/nestjs-typesense/scripts/deploy_backend.sh
-            sudo install -m 644 /tmp/jobbie-deploy/websupport-vps-deployment/docker-compose.yml \
-              /srv/nestjs-typesense/docker-compose.yml
+            sudo install -m 755 /tmp/jobbie-deploy-staging/websupport-vps-deployment/scripts/deploy_backend.sh \
+              ${DEPLOY_ROOT}/scripts/deploy_backend.sh
+            sudo install -m 644 /tmp/jobbie-deploy-staging/websupport-vps-deployment/docker-compose.yml \
+              ${DEPLOY_ROOT}/docker-compose.yml
             HEALTH_URL="${HEALTH_URL//$'\r'/}"
             HEALTH_URL="${HEALTH_URL//$'\n'/}"
             if [[ -z "${HEALTH_URL}" ]]; then
-              APP_DOMAIN="$(sudo grep -E '^APP_DOMAIN=' /srv/nestjs-typesense/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" | xargs || true)"
+              APP_DOMAIN="$(sudo grep -E '^APP_DOMAIN=' ${DEPLOY_ROOT}/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" | xargs || true)"
               APP_DOMAIN="${APP_DOMAIN//$'\r'/}"
               APP_DOMAIN="${APP_DOMAIN//$'\n'/}"
               if [[ -z "${APP_DOMAIN}" ]]; then
-                echo "STAGING_HEALTH_URL unset and APP_DOMAIN missing in /srv/nestjs-typesense/.env" >&2
+                echo "STAGING_HEALTH_URL unset and APP_DOMAIN missing in ${DEPLOY_ROOT}/.env" >&2
                 exit 1
               fi
               export HEALTH_URL="https://${APP_DOMAIN}/health"
@@ -99,4 +101,6 @@ jobs:
               GHCR_USER="${GHCR_USER}" \
               GHCR_TOKEN="${GHCR_TOKEN}" \
               HEALTH_URL="${HEALTH_URL}" \
-              bash /srv/nestjs-typesense/scripts/deploy_backend.sh
+              DEPLOY_ROOT="${DEPLOY_ROOT}" \
+              JOBBIE_DEPLOY_LOCK=/var/lib/jobbie/staging-deploy.lock \
+              bash ${DEPLOY_ROOT}/scripts/deploy_backend.sh

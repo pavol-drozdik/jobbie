@@ -5,5 +5,7 @@
         -Via
         -X-Powered-By
     }
-    reverse_proxy backend:8000
+    reverse_proxy jobbie-api:8000
 }
+
+import sites/*.caddy

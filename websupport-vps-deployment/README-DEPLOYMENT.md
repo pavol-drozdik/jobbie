@@ -52,7 +52,9 @@ sudo whoami
 Only after that succeeds, disable password and direct root login:
 
 ```bash
-sudo tee /etc/ssh/sshd_config.d/99-jobbie-hardening.conf >/dev/null <<'EOF'
+# "10-" on purpose: sshd keeps the first value it reads, and cloud images ship
+# 50-cloud-init.conf with "PasswordAuthentication yes".
+sudo tee /etc/ssh/sshd_config.d/10-jobbie-hardening.conf >/dev/null <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
@@ -60,6 +62,7 @@ PubkeyAuthentication yes
 EOF
 sudo sshd -t
 sudo systemctl reload ssh
+sudo sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'   # both must say: no
 ```
 
 Do not close your current SSH session until a fresh key-based login works.
