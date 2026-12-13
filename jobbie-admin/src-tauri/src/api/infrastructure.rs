@@ -27,7 +27,6 @@ const MUTATE: Access = Access::admin(&[Scope::Overview]).recent().super_admin();
 const SSH_TIMEOUT: Duration = Duration::from_secs(20);
 const SSH_OPS_TIMEOUT: Duration = Duration::from_secs(30);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
-const DEPLOY_ROOT: &str = "/srv/nestjs-typesense";
 const BACKGROUND_POLL: Duration = Duration::from_secs(5 * 60);
 const BUNDLED_HOST_METRICS: &str = include_str!("../../../../websupport-vps-deployment/scripts/host_metrics.sh");
 
@@ -52,9 +51,32 @@ struct EnvConfig {
     metrics_url: Option<String>,
     metrics_token: Option<String>,
     history_path: String,
+    /// Stack folder on the host. Staging and production may share one VPS.
+    deploy_root: String,
+    compose_project: &'static str,
+    deploy_lock: &'static str,
 }
 
 impl EnvConfig {
+    /// Runs `command` as root, pinned to this environment's stack, so staging actions on a shared
+    /// VPS can never touch production. The stack's `.env` files are readable by root only.
+    fn remote(&self, command: &str) -> String {
+        format!(
+            "sudo -n env DEPLOY_ROOT={root} COMPOSE_DIR={root} COMPOSE_PROJECT={project} JOBBIE_DEPLOY_LOCK={lock} {command}",
+            root = shell_quote(&self.deploy_root),
+            project = self.compose_project,
+            lock = self.deploy_lock,
+        )
+    }
+
+    fn owns_container(&self, name: &str) -> bool {
+        name.strip_prefix(self.compose_project).is_some_and(|rest| rest.starts_with("-backend-"))
+    }
+
+    fn remote_script(&self, name: &str) -> String {
+        self.remote(&shell_quote(&format!("{}/scripts/{name}", self.deploy_root)))
+    }
+
     fn configured(&self) -> Value {
         json!({
             "ssh": self.ssh.is_some(),
@@ -65,7 +87,7 @@ impl EnvConfig {
 }
 
 fn env_configs(st: &AppState) -> Vec<EnvConfig> {
-    let one = |id: &'static str, label: &'static str, prefix: &str| {
+    let one = |id: &'static str, label: &'static str, prefix: &str, root: &str, compose_project: &'static str, deploy_lock: &'static str| {
         let g = |k: &str| st.config.get(&format!("{prefix}_{k}"));
         let (host, user, key_path, private_key) = (g("SSH_HOST"), g("SSH_USER"), g("SSH_KEY_PATH"), g("SSH_PRIVATE_KEY"));
         let ssh = match (host, user) {
@@ -80,9 +102,15 @@ fn env_configs(st: &AppState) -> Vec<EnvConfig> {
             metrics_url: g("METRICS_URL"),
             metrics_token: g("METRICS_BEARER_TOKEN"),
             history_path: g("INFRA_HISTORY_PATH").unwrap_or_else(|| "/var/lib/jobbie/infra-metrics.jsonl".into()),
+            deploy_root: g("DEPLOY_ROOT").unwrap_or_else(|| root.into()),
+            compose_project,
+            deploy_lock,
         }
     };
-    vec![one("staging", "Staging", "VPS_STAGING"), one("production", "Production", "VPS_PRODUCTION")]
+    vec![
+        one("staging", "Staging", "VPS_STAGING", "/srv/jobbie-staging", "jobbie-staging", "/var/lib/jobbie/staging-deploy.lock"),
+        one("production", "Production", "VPS_PRODUCTION", "/srv/nestjs-typesense", "nestjs-typesense", "/var/lib/jobbie/backend-deploy.lock"),
+    ]
 }
 
 fn parse_env_id(raw: &str) -> ApiResult<&'static str> {
@@ -120,7 +148,7 @@ async fn fetch_host_metrics(st: &AppState, cfg: &EnvConfig) -> Result<Value, Str
         return Err("SSH private key looks invalid (too short). Set VPS_*_SSH_PRIVATE_KEY to the full PEM or VPS_*_SSH_KEY_PATH to a key file.".into());
     }
     let script = host_metrics_script(st)?;
-    let stdout = ssh::exec(ssh, "bash -s", Some(&script), SSH_TIMEOUT).await?;
+    let stdout = ssh::exec(ssh, &cfg.remote("bash -s"), Some(&script), SSH_TIMEOUT).await?;
     let line = first_json_line(&stdout).ok_or("Remote script returned no JSON")?;
     serde_json::from_str(line).map_err(|e| format!("Remote script returned invalid JSON: {e}"))
 }
@@ -571,9 +599,11 @@ fn parse_capacity(stdout: &str) -> Option<Value> {
 
 async fn backends_summary(st: &AppState, cfg: &EnvConfig, mutations_allowed: bool) -> Value {
     let host = if cfg.ssh.is_some() { fetch_host_metrics(st, cfg).await.ok() } else { None };
-    let instances = parse_backend_instances(host.as_ref());
+    let mut instances = parse_backend_instances(host.as_ref());
+    // `docker stats` lists every container on the host, including the other environment's.
+    instances.retain(|r| cfg.owns_container(r["name"].as_str().unwrap_or_default()));
     let mut capacity = match &cfg.ssh {
-        Some(t) => ssh::exec(t, &shell_quote(&format!("{DEPLOY_ROOT}/scripts/read_backend_capacity.sh")), None, SSH_OPS_TIMEOUT)
+        Some(t) => ssh::exec(t, &cfg.remote_script("read_backend_capacity.sh"), None, SSH_OPS_TIMEOUT)
             .await
             .ok()
             .and_then(|out| parse_capacity(&out)),
@@ -691,7 +721,7 @@ async fn scale(st: AppState, h: HeaderMap, env_id: String, delta: i64) -> ApiRes
     if target > 1 && summary["redis_configured"] != json!(true) {
         return Err(ApiError::conflict("REDIS_URL required before scaling above 1"));
     }
-    let script = shell_quote(&format!("{DEPLOY_ROOT}/scripts/scale_backend.sh"));
+    let script = cfg.remote_script("scale_backend.sh");
     ssh::exec(target_ssh, &format!("{script} {target}"), None, SSH_OPS_TIMEOUT)
         .await
         .map_err(ApiError::internal)?;
@@ -726,7 +756,7 @@ async fn restart(State(st): State<AppState>, h: HeaderMap, Path((env_id, contain
     if !known {
         return Err(ApiError::not_found("Backend instance not found"));
     }
-    let script = shell_quote(&format!("{DEPLOY_ROOT}/scripts/restart_backend_instance.sh"));
+    let script = cfg.remote_script("restart_backend_instance.sh");
     ssh::exec(target_ssh, &format!("{script} {}", shell_quote(&container)), None, SSH_OPS_TIMEOUT)
         .await
         .map_err(ApiError::internal)?;
@@ -782,6 +812,30 @@ async fn history(State(st): State<AppState>, h: HeaderMap, Path(env_id): Path<St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn environments_on_one_host_stay_separate() {
+        let staging = EnvConfig {
+            id: "staging",
+            label: "Staging",
+            ssh: None,
+            health_url: None,
+            metrics_url: None,
+            metrics_token: None,
+            history_path: String::new(),
+            deploy_root: "/srv/jobbie-staging".into(),
+            compose_project: "jobbie-staging",
+            deploy_lock: "/var/lib/jobbie/staging-deploy.lock",
+        };
+        assert!(staging.owns_container("jobbie-staging-backend-1"));
+        assert!(!staging.owns_container("nestjs-typesense-backend-1"));
+        assert!(!staging.owns_container("jobbie-staging-redis-1"));
+        let cmd = staging.remote_script("scale_backend.sh");
+        assert!(cmd.starts_with("sudo -n env DEPLOY_ROOT="));
+        assert!(cmd.contains("COMPOSE_PROJECT=jobbie-staging "));
+        assert!(cmd.contains("/srv/jobbie-staging/scripts/scale_backend.sh"));
+        assert!(!cmd.contains("nestjs-typesense"));
+    }
 
     #[test]
     fn prometheus() {

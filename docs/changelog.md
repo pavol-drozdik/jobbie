@@ -4,6 +4,7 @@ Why: production moves from the Oracle free tier (ARM) to a paid x86 VPS that wil
 
 - `docker-compose.yml`: data folder and Typesense host port are configurable (defaults unchanged); Caddy also loads `caddy-sites/*.caddy`; the API gets the network alias `jobbie-api`, which the `Caddyfile` now uses so staging can never receive live traffic.
 - `backend-ghcr` / `deploy-staging`: staging deploys to `/srv/jobbie-staging` (variable `STAGING_DEPLOY_ROOT`) with its own lock and upload folder; staging images are built for `linux/amd64` instead of `linux/arm64`.
+- Admin Infra: SSH actions are pinned to each environment's own folder and containers and run through `sudo`. Before, the production folder was hardcoded for both, so staging buttons on a shared VPS would have acted on production. Needs a new admin release.
 - Docs: the SSH hardening file is now `10-jobbie-hardening.conf`; as `99-…` it was silently overridden by Ubuntu's `50-cloud-init.conf`, leaving password login on. New section on sharing one VPS.
 
 ## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
