@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { SearchAlertsService } from './search-alerts.service';
+import { backgroundJobId } from '../queue/background-queue.constants';
 import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 /**
@@ -28,7 +29,7 @@ export class SearchAlertsCronService {
         'search-alerts',
         {},
         {
-          jobId: `search-alerts:${tickBucket}`,
+          jobId: backgroundJobId('search-alerts', tickBucket),
           removeOnComplete: 80,
           attempts: 3,
           backoff: { type: 'exponential', delay: 4000 },

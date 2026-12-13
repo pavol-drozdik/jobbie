@@ -1,4 +1,12 @@
-﻿## 2026-12-13 — Deploy: staging and production on one VPS
+﻿## 2026-12-13 — Background jobs run again when Redis is on
+
+Why: the production log showed `Custom Id cannot contain :` 579 times in three days. BullMQ rejects such ids, so with `REDIS_URL` set, job alerts, saved-search alerts, re-engagement and background CV PDFs were never queued.
+
+- All queue ids go through `backgroundJobId()` (no colons), with tests for each scheduled job.
+- CV PDFs: finished jobs are removed from the queue, otherwise a later edit of the same CV would be ignored.
+- Re-engagement: each inactive user is notified once, on the day they pass 14 days. The old query matched everyone inactive, every day, and would have e-mailed them daily once the queue worked.
+
+## 2026-12-13 — Deploy: staging and production on one VPS
 
 Why: production moves from the Oracle free tier (ARM) to a paid x86 VPS that will also host staging, but both stacks used the same folder, ports and network names.
 

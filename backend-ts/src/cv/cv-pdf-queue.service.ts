@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional } from '@nestjs/common'
 import { InjectQueue } from '@nestjs/bullmq'
 import type { Queue } from 'bullmq'
 import { BACKGROUND_QUEUE_NAME } from '../queue/background-queue.module'
+import { backgroundJobId } from '../queue/background-queue.constants'
 import { CvPdfGenerationService } from './cv-pdf-generation.service'
 
 const JOB_NAME = 'cv-regenerate-pdf'
@@ -39,10 +40,11 @@ export class CvPdfQueueService {
         JOB_NAME,
         { cvId: trimmedCvId, userId: trimmedUserId } satisfies CvRegeneratePdfJobPayload,
         {
-          jobId: `cv-pdf:${trimmedCvId}`,
+          jobId: backgroundJobId('cv-pdf', trimmedCvId),
           delay: CV_PDF_DEBOUNCE_MS,
-          removeOnComplete: 100,
-          removeOnFail: 50,
+          // Finished jobs must go: while one is kept, BullMQ ignores a new add() with its id.
+          removeOnComplete: true,
+          removeOnFail: true,
           attempts: 3,
           backoff: { type: 'exponential', delay: 10_000 },
         },

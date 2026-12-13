@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { BACKGROUND_QUEUE_NAME } from '../queue/background-queue.module';
+import { backgroundJobId } from '../queue/background-queue.constants';
 import { randomUUID } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
 import { assertAllowedFileMime, assertMaxBytes, rejectSvg } from './file-sniff.util';
@@ -232,7 +233,7 @@ export class StorageUploadService {
         'storage-finalize',
         { uploadId, userId, reportedSizeBytes },
         {
-          jobId: `storage-finalize:${uploadId}`,
+          jobId: backgroundJobId('storage-finalize', uploadId),
           removeOnComplete: 50,
           attempts: 2,
           backoff: { type: 'exponential', delay: 3000 },

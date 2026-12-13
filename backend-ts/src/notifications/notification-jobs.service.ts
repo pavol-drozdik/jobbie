@@ -8,6 +8,7 @@ import { EmailService } from '../email/email.service';
 import { NotificationsService } from './notifications.service';
 import { resolveNotificationChannel } from './notification-prefs.util';
 import { BACKGROUND_QUEUE_NAME } from '../queue/background-queue.module';
+import { backgroundJobId } from '../queue/background-queue.constants';
 import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 const PROFILE_BATCH = 200;
@@ -38,7 +39,7 @@ export class NotificationJobsService {
         'weekly-digest',
         {},
         {
-          jobId: `weekly-digest:${week}`,
+          jobId: backgroundJobId('weekly-digest', week),
           removeOnComplete: 20,
           attempts: 2,
           backoff: { type: 'exponential', delay: 5000 },
@@ -58,7 +59,7 @@ export class NotificationJobsService {
         'reengagement',
         {},
         {
-          jobId: `reengagement:${day}`,
+          jobId: backgroundJobId('reengagement', day),
           removeOnComplete: 20,
           attempts: 2,
           backoff: { type: 'exponential', delay: 5000 },
@@ -115,13 +116,19 @@ export class NotificationJobsService {
 
   async runReengagement(): Promise<void> {
     const client = this.supabase.getClient();
-    const since = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
+    // One-day window: each inactive user is reached once, on the day they pass 14 days.
+    // Without the lower bound everyone inactive would be notified again every day.
+    const dayMs = 24 * 3600 * 1000;
+    const now = Date.now();
+    const since = new Date(now - 14 * dayMs).toISOString();
+    const until = new Date(now - 15 * dayMs).toISOString();
     let cursorId: string | null = null;
     for (;;) {
       let query = client
         .from('profiles')
         .select('id, notification_preferences, updated_at')
         .lte('updated_at', since)
+        .gt('updated_at', until)
         .order('id', { ascending: true })
         .limit(PROFILE_BATCH);
       if (cursorId) {

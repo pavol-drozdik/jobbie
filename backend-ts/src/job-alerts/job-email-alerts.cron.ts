@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { JobAlertsService } from './job-alerts.service';
+import { backgroundJobId } from '../queue/background-queue.constants';
 import { TrackCronRun } from '../maintenance/cron-run.recorder';
 
 /** Transactional job-alert digests — enqueue when Redis available; include pause/unsubscribe in email body. */
@@ -25,7 +26,7 @@ export class JobEmailAlertsCronService {
         'job-email-alerts',
         {},
         {
-          jobId: `job-email-alerts:${tickBucket}`,
+          jobId: backgroundJobId('job-email-alerts', tickBucket),
           removeOnComplete: 80,
           attempts: 3,
           backoff: { type: 'exponential', delay: 4000 },
