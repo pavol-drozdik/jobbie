@@ -149,8 +149,10 @@ pub fn shell_quote(v: &str) -> String {
 mod tests {
     use super::*;
 
-    /// Throwaway key made for this test; it is not used anywhere.
-    const TEST_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACDDxkvMhorfAqhfigdxkLRqa+hAecmbSBmr1fWk53+aRQAAAJB/3Iakf9yG\npAAAAAtzc2gtZWQyNTUxOQAAACDDxkvMhorfAqhfigdxkLRqa+hAecmbSBmr1fWk53+aRQ\nAAAECO05jcPwdoH7mCp/odJErhczgPfXy3ksxYAhuKWPQR9cPGS8yGit8CqF+KB3GQtGpr\n6EB5yZtIGavV9aTnf5pFAAAACXRlc3Qtb25seQECAwQ=\n-----END OPENSSH PRIVATE KEY-----\n";
+    fn test_key() -> String {
+        use russh::keys::ssh_key::{rand_core::OsRng, Algorithm, LineEnding};
+        PrivateKey::random(&mut OsRng, Algorithm::Ed25519).unwrap().to_openssh(LineEnding::LF).unwrap().to_string()
+    }
 
     fn target(private_key: String) -> SshTarget {
         SshTarget { host: "h".into(), user: "u".into(), key_path: None, private_key: Some(private_key), jump: None }
@@ -158,13 +160,14 @@ mod tests {
 
     #[test]
     fn private_key_survives_how_secrets_are_pasted() {
-        let one_line = TEST_KEY.replace('\n', "\\n");
+        let key = test_key();
+        let one_line = key.replace('\n', "\\n");
         for (how, value) in [
-            ("plain PEM", TEST_KEY.to_string()),
-            ("Windows line endings", TEST_KEY.replace('\n', "\r\n")),
+            ("plain PEM", key.clone()),
+            ("Windows line endings", key.replace('\n', "\r\n")),
             ("one line with \\n", one_line.clone()),
             ("one line in double quotes", format!("\"{one_line}\"")),
-            ("PEM in single quotes", format!("'{TEST_KEY}'")),
+            ("PEM in single quotes", format!("'{key}'")),
             ("quotes and spaces around", format!("  \"{one_line}\" \n")),
         ] {
             if let Err(e) = load_key(&target(value)) {
