@@ -18,7 +18,7 @@ Nastavte v **Stripe Dashboard** (test aj live) — musí zodpovedať fakturačn�
 | Adresa sídla | Aktuálna adresa (nie testová zahraničná) |
 | Telefón | SK číslo podpory (nie US test +1…) |
 | IČO | 56273975 |
-| DIČ | 2122295694 |
+| DIČ | 2122259634 |
 | IČ DPH | SK2122259634 |
 | OR | Spoločnosť je zapísaná v Obchodnom registri Okresného súdu Žilina v oddiele Sro vložka č. 85095/L |
 

@@ -50,7 +50,7 @@ export const SK_INVOICE_SUBSCRIPTION_NOTE =
 export const DEFAULT_BILLING_SUPPLIER = {
   name: 'CoCreate s. r. o.',
   ico: '56273975',
-  dic: '2122295694',
+  dic: '2122259634',
   vat: 'SK2122259634',
   or: 'Spoločnosť je zapísaná v Obchodnom registri Okresného súdu Žilina v oddiele Sro vložka č. 85095/L',
 } as const;

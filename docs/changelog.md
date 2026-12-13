@@ -1,4 +1,8 @@
-﻿## 2026-12-13 — Security: internal database functions closed to the public API key
+﻿## 2026-12-13 — Invoices: correct supplier DIČ
+
+The default supplier DIČ had two digits swapped. It is now `2122259634`, as in registeruz.sk (IČO 56273975) and matching IČ DPH `SK2122259634`, which VIES reports as valid.
+
+## 2026-12-13 — Security: internal database functions closed to the public API key
 
 Why: Supabase grants EXECUTE on new functions to `anon` and `authenticated`, so 12 `SECURITY DEFINER` functions (admin credit, cron and API reports, promo-code claims) could be called with the public key. Confirmed from outside: credit totals and cron status were readable.
 

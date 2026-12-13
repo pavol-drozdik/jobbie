@@ -116,7 +116,7 @@ describe('stripe-invoice-sk', () => {
         },
         {
           name: SK_INVOICE_CF_SUPPLIER,
-          value: 'IČO: 56273975 · DIČ: 2122295694 · IČ DPH: SK2122259634',
+          value: 'IČO: 56273975 · DIČ: 2122259634 · IČ DPH: SK2122259634',
         },
         {
           name: SK_INVOICE_CF_BUYER,
