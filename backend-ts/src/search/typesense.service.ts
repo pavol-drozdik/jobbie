@@ -1012,18 +1012,17 @@ export class TypesenseService implements OnModuleInit {
         ],
       },
     ];
-    for (const { id, synonyms } of synSets) {
-      try {
-        await this.request(
-          'PUT',
-          `/collections/${this.jobsCollection}/synonyms/${encodeURIComponent(id)}`,
-          { synonyms },
-        );
-      } catch (err) {
-        this.logger.warn(
-          `Typesense synonym "${id}" upsert skipped: ${String(err)}`,
-        );
-      }
+    // Typesense 30 replaced /collections/:name/synonyms (404) with synonym sets linked to a collection.
+    const setName = `${this.jobsCollection}-sk`;
+    try {
+      await this.request('PUT', `/synonym_sets/${encodeURIComponent(setName)}`, {
+        items: synSets,
+      });
+      await this.request('PATCH', `/collections/${this.jobsCollection}`, {
+        synonym_sets: [setName],
+      });
+    } catch (err) {
+      this.logger.warn(`Typesense synonym set "${setName}" skipped: ${String(err)}`);
     }
   }
 

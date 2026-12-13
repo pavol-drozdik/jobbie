@@ -1,4 +1,10 @@
-﻿## 2026-12-13 — Background jobs run again when Redis is on
+﻿## 2026-12-13 — Search: Slovak job synonyms work on Typesense 30
+
+Why: every start logged `Typesense synonym … upsert skipped: 404`. Typesense 30 replaced per-collection synonyms with synonym sets, so inflected queries (e.g. `kosit` for `Pokosenie`) found nothing.
+
+- Synonyms are stored as the set `jobs-sk` and linked to the jobs collection at start-up. Needs Typesense 30 or newer (compose pins 30.2).
+
+## 2026-12-13 — Background jobs run again when Redis is on
 
 Why: the production log showed `Custom Id cannot contain :` 579 times in three days. BullMQ rejects such ids, so with `REDIS_URL` set, job alerts, saved-search alerts, re-engagement and background CV PDFs were never queued.
 
