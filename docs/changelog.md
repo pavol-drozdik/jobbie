@@ -1,4 +1,10 @@
-﻿## 2026-12-13 — Search: Slovak job synonyms work on Typesense 30
+﻿## 2026-12-13 — Security: internal database functions closed to the public API key
+
+Why: Supabase grants EXECUTE on new functions to `anon` and `authenticated`, so 12 `SECURITY DEFINER` functions (admin credit, cron and API reports, promo-code claims) could be called with the public key. Confirmed from outside: credit totals and cron status were readable.
+
+- **Migration `20261213230000_revoke_internal_functions.sql`** (applied to production; **staging still needs it**): only `service_role` may call them. New internal functions must be revoked from `anon` and `authenticated` explicitly.
+
+## 2026-12-13 — Search: Slovak job synonyms work on Typesense 30
 
 Why: every start logged `Typesense synonym … upsert skipped: 404`. Typesense 30 replaced per-collection synonyms with synonym sets, so inflected queries (e.g. `kosit` for `Pokosenie`) found nothing.
 
