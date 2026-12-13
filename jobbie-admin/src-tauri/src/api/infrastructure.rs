@@ -91,7 +91,7 @@ fn env_configs(st: &AppState) -> Vec<EnvConfig> {
         let g = |k: &str| st.config.get(&format!("{prefix}_{k}"));
         let (host, user, key_path, private_key) = (g("SSH_HOST"), g("SSH_USER"), g("SSH_KEY_PATH"), g("SSH_PRIVATE_KEY"));
         let ssh = match (host, user) {
-            (Some(host), Some(user)) if key_path.is_some() || private_key.is_some() => Some(SshTarget { host, user, key_path, private_key }),
+            (Some(host), Some(user)) if key_path.is_some() || private_key.is_some() => Some(SshTarget { host, user, key_path, private_key, jump: g("SSH_JUMP") }),
             _ => None,
         };
         EnvConfig {

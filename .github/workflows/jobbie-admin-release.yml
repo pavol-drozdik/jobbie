@@ -121,6 +121,10 @@ jobs:
           VPS_STAGING_SSH_HOST: ${{ secrets.VPS_STAGING_SSH_HOST }}
           VPS_STAGING_SSH_USER: ${{ secrets.VPS_STAGING_SSH_USER }}
           VPS_STAGING_SSH_PRIVATE_KEY: ${{ secrets.VPS_STAGING_SSH_PRIVATE_KEY }}
+          # Old API server, used only when an operator's network has no direct route to the VPS.
+          # Remove both lines (and the VPS) once every operator can reach it directly.
+          VPS_STAGING_SSH_JUMP: ubuntu@129.159.204.197
+          VPS_PRODUCTION_SSH_JUMP: ubuntu@129.159.204.197
           VPS_STAGING_HEALTH_URL: ${{ secrets.VPS_STAGING_HEALTH_URL }}
           VPS_STAGING_METRICS_URL: ${{ secrets.VPS_STAGING_METRICS_URL }}
           VPS_STAGING_METRICS_BEARER_TOKEN: ${{ secrets.VPS_STAGING_METRICS_BEARER_TOKEN }}

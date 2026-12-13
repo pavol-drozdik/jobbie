@@ -1,4 +1,12 @@
-﻿## 2026-12-13 — Launch hardening: per-visitor rate limits, virus scanning, homepage headers
+﻿## 2026-12-14 — Admin Infra: SSH works again
+
+Why: Infra said `Cannot parse SSH private key: Could not read key`. The GitHub secrets hold the keys in quotation marks (as in an `.env` file), which the Rust rewrite did not strip. Behind that, some home networks have no route to the new VPS.
+
+- Keys are accepted with or without surrounding quotes, as PEM or one line with `\n`; tests cover each form.
+- New optional `VPS_*_SSH_JUMP`: fallback through another host when the direct connection does not answer. Releases use the old API server for now.
+- Checked with the installed app's settings against the live VPS: metrics and capacity load for staging and production. Needs a new admin release.
+
+## 2026-12-13 — Launch hardening: per-visitor rate limits, virus scanning, homepage headers
 
 Why: behind Caddy every request had the proxy's address, so rate limits were shared by all visitors (e.g. 15 new sessions per minute for the whole site). Checked on staging: two different visitors used up one counter.
 
