@@ -439,7 +439,7 @@ async function onFinish(): Promise<void> {
   if (r.ok) {
     await navigateTo({
       path: '/ponuky-na-email',
-      query: { saved: '1' },
+      query: props.mode === 'edit' ? { saved: '1' } : { saved: '1', created: '1' },
     })
     return
   }

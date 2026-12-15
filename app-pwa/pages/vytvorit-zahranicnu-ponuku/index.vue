@@ -21,6 +21,8 @@
         </NuxtLink>
       </div>
 
+      <JobPublishedNotice v-if="justPublishedJobId" :job-id="justPublishedJobId" />
+
       <div v-if="loadError" class="mt-6 rounded-[20px] border border-red-200 bg-red-50 px-5 py-4 text-[15px] text-red-800">
         {{ loadError }}
       </div>
@@ -227,6 +229,7 @@ import { S } from '~/utils/strings'
 import type { Job } from '~/utils/job'
 import LoggedOutFeatureHero from '~/components/marketing/LoggedOutFeatureHero.vue'
 import JobHubRow from '~/components/job-post/JobHubRow.vue'
+import JobPublishedNotice from '~/components/job-post/JobPublishedNotice.vue'
 
 definePageMeta({ layout: 'app', middleware: ['customer-only'] })
 
@@ -245,6 +248,12 @@ const publishedJobs = computed(() =>
 const inactiveJobs = computed(() =>
   jobs.value.filter((j) => !j.is_draft && !j.is_active),
 )
+/** `?published=<jobId>` is set by the wizard right after a first publish; only trust it for a live job of this owner. */
+const justPublishedJobId = computed(() => {
+  const id = route.query.published
+  if (typeof id !== 'string' || !id) return null
+  return publishedJobs.value.some((j) => j.id === id) ? id : null
+})
 const showAllDraftsAlert = computed(
   () => jobs.value.length > 0 && jobs.value.every((j) => j.is_draft),
 )

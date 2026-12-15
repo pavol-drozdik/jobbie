@@ -88,6 +88,13 @@
         >
           {{ S.jobEmailAlertsSaved }}
         </div>
+        <FacebookGroupCta
+          v-if="savedBanner && createdBanner"
+          class="mt-4"
+          content="po-registracii"
+          :text="S.fbGroupAlertSavedText"
+          :label="S.fbGroupJoinButton"
+        />
 
         <div v-if="loadError" class="mt-6 rounded-[20px] border border-red-200 bg-red-50 px-5 py-4 text-[15px] text-red-800">
           {{ loadError }}
@@ -183,6 +190,7 @@ import {
 } from '~/composables/useJobEmailAlertFormModel'
 import { useJobEmailAlerts, type JobEmailAlertDto } from '~/composables/useJobEmailAlerts'
 import LoggedOutFeatureHero from '~/components/marketing/LoggedOutFeatureHero.vue'
+import FacebookGroupCta from '~/components/marketing/FacebookGroupCta.vue'
 definePageMeta({ layout: 'app', middleware: ['worker-only'] })
 
 usePageSeo(() => ({
@@ -200,6 +208,8 @@ const deleteDialogOpen = ref(false)
 const deletePendingId = ref<string | null>(null)
 
 const savedBanner = computed(() => route.query.saved === '1')
+/** Set by the create wizard only (not when editing an existing alert). */
+const createdBanner = computed(() => route.query.created === '1')
 
 const employerGate = computed(() => {
   if (!user.value || authLoading.value) {

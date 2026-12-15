@@ -87,7 +87,9 @@ Shared templates in [`backend-ts/src/email/`](../backend-ts/src/email/):
 | Module | Use |
 |--------|-----|
 | [`transactional-email.template.ts`](../backend-ts/src/email/transactional-email.template.ts) | Mint header, JOBBIE wordmark, content card, green pill CTA, footer — tokens mirror PWA `marketing.*` (`#F6FAF8`, `#22c55e`, `#fafcfb`, DM Sans / Inter stack). |
-| [`job-alert-digest-email.template.ts`](../backend-ts/src/email/job-alert-digest-email.template.ts) | Job email alert digests (ponuky na e-mail): soft cards per listing + GDPR footer links. |
+| [`job-alert-digest-email.template.ts`](../backend-ts/src/email/job-alert-digest-email.template.ts) | Job email alert digests (ponuky na e-mail): soft cards per listing + GDPR footer links. Footer line **Ďalšie brigády denne nájdeš v našej FB skupine.** (link above the pause/unsubscribe buttons). |
+
+Facebook group URLs come from `facebookGroupUrl()` ([`common/facebook-group-url.util.ts`](../backend-ts/src/common/facebook-group-url.util.ts)); see [features.md](./features.md#facebook-group-links-brigády-a-práca-slovensko--jobbie).
 
 [`NotificationsService`](../backend-ts/src/notifications/notifications.service.ts) in-app notification emails use the same layout shell.
 

@@ -35,7 +35,7 @@
               :href="footerFacebookUrl"
               class="inline-flex size-10 items-center justify-center rounded-xl bg-marketing-abChipBg text-marketing-abGreen no-underline transition-colors hover:bg-marketing-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marketing-green/40"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener"
               :aria-label="S.footerSocialFacebook"
             >
               <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -232,6 +232,7 @@ import { ROUTES } from '~/utils/app-routes'
 import { COCREATE_LOGO_PATH, COCREATE_WEBSITE_URL } from '~/utils/brand-assets'
 import { openCookiePreferences as showCookiePreferencesModal } from '~/utils/cookie-consent-ui'
 import { S } from '~/utils/strings'
+import { facebookGroupUrl } from '~/utils/facebook-group-url'
 import { useBrandSeoConfig } from '~/utils/brand-seo'
 
 const footerHeadingClass =
@@ -248,9 +249,7 @@ const footerMailto = computed(() => `mailto:${brand.supportEmail}`)
 const footerInstagramUrl = computed(
   () => brand.socialInstagramUrl ?? S.footerSocialInstagramUrl,
 )
-const footerFacebookUrl = computed(
-  () => brand.socialFacebookUrl ?? S.footerSocialFacebookUrl,
-)
+const footerFacebookUrl = facebookGroupUrl({ medium: 'web', content: 'paticka' })
 const copyrightYear = new Date().getFullYear()
 
 const footerQuickMenuItems = [

@@ -53,4 +53,14 @@ describe('buildJobAlertDigestEmailHtml', () => {
     expect(html).toContain('href="https://jobbie.test/ponuky-na-email"');
     expect(html).toContain('role="presentation"');
   });
+
+  it('has a Facebook group line (linked words "FB skupine") above the unsubscribe link', () => {
+    const html = buildJobAlertDigestEmailHtml({ ...BASE, jobs: [] });
+    expect(html).toContain(
+      'Ďalšie brigády denne nájdeš v našej <a href="https://www.facebook.com/groups/brigadyjobbie?utm_source=jobbie&amp;utm_medium=email&amp;utm_content=upozornenie-ponuky" target="_blank" rel="noopener noreferrer" style="color:#1e8a47;font-weight:700;text-decoration:underline;">FB skupine</a>.',
+    );
+    expect(html.indexOf('FB skupine')).toBeLessThan(
+      html.indexOf('Vypnúť e-maily s ponukami'),
+    );
+  });
 });

@@ -337,7 +337,7 @@ Configure on the **public marketing host only** (not staging/preview):
 | `NUXT_PUBLIC_ALLOW_INDEXING` | `1` | unset / `0` |
 | `NUXT_PUBLIC_LEGAL_PUBLISHED` | `1` only after legal review | unset / `0` |
 
-Optional brand/contact overrides: `NUXT_PUBLIC_BRAND_NAME`, `NUXT_PUBLIC_BRAND_ALTERNATE_NAME`, `NUXT_PUBLIC_SUPPORT_EMAIL`, `NUXT_PUBLIC_SUPPORT_PHONE`, `NUXT_PUBLIC_SOCIAL_INSTAGRAM_URL`, `NUXT_PUBLIC_SOCIAL_FACEBOOK_URL`.
+Optional brand/contact overrides: `NUXT_PUBLIC_BRAND_NAME`, `NUXT_PUBLIC_BRAND_ALTERNATE_NAME`, `NUXT_PUBLIC_SUPPORT_EMAIL`, `NUXT_PUBLIC_SUPPORT_PHONE`, `NUXT_PUBLIC_SOCIAL_INSTAGRAM_URL`, `NUXT_PUBLIC_SOCIAL_FACEBOOK_URL` (no longer affects the footer — the Facebook icon always links to the JOBBIE Facebook group with UTM tags, see [features.md](./features.md#facebook-group-links-brigády-a-práca-slovensko--jobbie)).
 
 **Where policy lives:** `app-pwa/utils/seo-route-policy.ts` drives Nitro `routeRules` (SSR + `X-Robots-Tag`), `usePageSeo` robots meta, and static sitemap paths. Dynamic URLs (jobs, blog, company ads) come from `GET /api/seo/sitemap` (Nest). Nitro serves `/robots.txt`, `/sitemap.xml`, `/llms.txt`, and `/feeds/*` when indexing is on.
 

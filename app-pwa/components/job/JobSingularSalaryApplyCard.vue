@@ -70,6 +70,13 @@
         :target-id="job.id"
       />
     </div>
+    <FacebookGroupCta
+      v-if="!isOwner"
+      variant="subtle"
+      content="detail-ponuky"
+      :text="S.fbGroupJobDetailText"
+      :label="S.fbGroupJoinButton"
+    />
   </div>
 </template>
 
@@ -78,6 +85,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { S } from '~/utils/strings'
 import type { Job } from '~/utils/job'
 import ContentReportMenu from '~/components/marketing/ContentReportMenu.vue'
+import FacebookGroupCta from '~/components/marketing/FacebookGroupCta.vue'
 
 const emit = defineEmits<{
   toggleStats: []

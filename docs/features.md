@@ -90,6 +90,21 @@ Users can enable multiple activity roles. PWA toggles: **Nastavenia → Profil**
 | **Privacy** | No gender/disability/birth date in employer DTOs; contact gated |
 | **Filters** | Nine hero pill filters via `FindFiltersDropdownGrid` (search, location, job type, experience, availability, salary max, sort, skills catalog, languages + CEFR, education level). No advanced modal. Platform-only filters (activity, CV quality, contact presence) removed from the PWA. |
 
+## Facebook group links (Brigády a práca Slovensko | Jobbie)
+
+Six placements were requested; five are live (the confirmation e-mail has no usable e-mail to attach to, see below). They link to `https://www.facebook.com/groups/brigadyjobbie` with `utm_source=jobbie`, `utm_medium` (`web` / `email`) and a per-placement `utm_content`. URLs are **only** built by `facebookGroupUrl({ medium, content })` — [`app-pwa/utils/facebook-group-url.ts`](../app-pwa/utils/facebook-group-url.ts) and [`backend-ts/src/common/facebook-group-url.util.ts`](../backend-ts/src/common/facebook-group-url.util.ts) (keep both in sync; both unit-tested). Web links use `target="_blank" rel="noopener"`. Copy is owner-written (`fbGroup*` in `strings.ts`; e-mail copy in `facebook-group-email-block.ts`) — do not reword.
+
+| `utm_content` | Where | Component / file |
+|---------------|-------|------------------|
+| `paticka` (web) | Facebook icon in the site footer | `AppSiteFooter.vue` |
+| `po-inzerate` (web) | Hub page right after a **first publish** (`/vytvorit-ponuku?published=<jobId>`, also the foreign hub): notice + public ad link with **Kopírovať odkaz** | `JobPublishedNotice.vue` (`JobPostWizard.vue` adds the query; hub shows it only if the id is a live job of the owner) |
+| `potvrdenie-inzeratu` (email) | **Not wired.** Publishing with credits sends no e-mail, and the only "ad is active" e-mail (webhook "Platba prijatá", `activateJobFromStripeMetadata`) needs a Stripe `job_id` that nothing sets any more, so it never sends. The helper already supports this `utm_content`; add the block when a publish confirmation e-mail exists. | — |
+| `detail-ponuky` (web) | Quiet line under the apply/save buttons on the public job page (hidden for the ad owner) | `JobSingularSalaryApplyCard.vue` |
+| `po-registracii` (web) | `/ponuky-na-email?saved=1&created=1` — shown after **creating** a job email alert (not after editing) | `pages/ponuky-na-email/index.vue` |
+| `upozornenie-ponuky` (email) | Footer of every job alert digest, above the pause/unsubscribe buttons | `job-alert-digest-email.template.ts` |
+
+Shared web card/line: [`FacebookGroupCta.vue`](../app-pwa/components/marketing/FacebookGroupCta.vue) (`variant="card" | "subtle"`).
+
 ## Job email alerts (Ponuky na e-mail)
 
 | Aspect | Location |
