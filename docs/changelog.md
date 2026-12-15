@@ -1,4 +1,14 @@
-﻿## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
+﻿## 2026-12-15 — Links to the Facebook group (5 placements, UTM-tagged)
+
+Why: the owner wants traffic from the site and e-mails to the Facebook group "Brigády a práca Slovensko | Jobbie" and to see which placement each click came from.
+
+- **One URL helper per app** (`facebookGroupUrl({ medium, content })` in `app-pwa/utils` and `backend-ts/src/common`), unit-tested; base `https://www.facebook.com/groups/brigadyjobbie` + `utm_source=jobbie`, `utm_medium`, `utm_content`.
+- **PWA:** footer Facebook icon (`paticka`); notice + copyable public link after a first publish (`po-inzerate`, shown on the job hub); small line under the apply button on the job page (`detail-ponuky`); card after creating a job e-mail alert (`po-registracii`). Shared `FacebookGroupCta` component.
+- **E-mail:** job alert digest footer line (`upozornenie-ponuky`).
+- **Not done on purpose:** the publish-confirmation e-mail (`potvrdenie-inzeratu`). Publishing with credits sends no e-mail, and the only "ad is active" e-mail (Stripe webhook "Platba prijatá") depends on a `job_id` that no code sets in Stripe metadata, so it never sends; no new e-mail flow was invented. There is also no dedicated "ad published" page (the wizard returns to the hub, so the notice lives there) and no registration success page (the job-alert wizard result is the closest one). Saved-search alert e-mails (`search-alerts.service.ts`) are a different, plain e-mail and have no Facebook line.
+- `NUXT_PUBLIC_SOCIAL_FACEBOOK_URL` no longer drives the footer icon (it is now unused apart from being read into brand config); removed the placeholder `footerSocialFacebookUrl` string.
+
+## 2026-12-12 — Admin: user list in Účty and signup growth in Analytics
 
 Why: Účty could only search for one user at a time, and Analytics had no total number of registered accounts or growth curve, so there was no way to see how fast signups grow.
 

@@ -1169,6 +1169,8 @@ async function submitJob(isDraft: boolean): Promise<void> {
     return
   }
   loading.value = true
+  /** Only a first publish gets the "share in the Facebook group" notice (not edits of a live ad). */
+  const wasLiveBefore = isAlreadyPublished.value
   try {
     const body = form.buildApiBody(isDraft, plain)
     const res = await api<Job>(`/api/jobs/${props.jobId}`, { method: 'PATCH', body })
@@ -1189,7 +1191,13 @@ async function submitJob(isDraft: boolean): Promise<void> {
       draftSavedMessage.value = S.jobDraftSaved
       return
     }
-    await navigateTo({ path: props.hubRoute }, { replace: true })
+    await navigateTo(
+      {
+        path: props.hubRoute,
+        query: wasLiveBefore ? undefined : { published: props.jobId },
+      },
+      { replace: true },
+    )
   } catch (err) {
     showActionError(err instanceof Error ? err.message : S.saveFailed)
   } finally {

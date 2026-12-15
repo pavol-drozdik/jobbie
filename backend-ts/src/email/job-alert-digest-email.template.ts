@@ -1,3 +1,4 @@
+import { facebookGroupUrl } from '../common/facebook-group-url.util';
 import {
   buildTransactionalEmailLayout,
   EMAIL_BRAND,
@@ -65,6 +66,13 @@ function buildFooterActionButton(
 </table>`;
 }
 
+function buildFacebookGroupLineHtml(): string {
+  const href = escapeHtml(
+    facebookGroupUrl({ medium: 'email', content: 'upozornenie-ponuky' }),
+  );
+  return `<p style="margin:0 0 12px 0;font-family:${EMAIL_BRAND.fontFamily};font-size:13px;line-height:1.5;color:${EMAIL_BRAND.inkMuted};">Ďalšie brigády denne nájdeš v našej <a href="${href}" target="_blank" rel="noopener noreferrer" style="color:${EMAIL_BRAND.greenDark};font-weight:700;text-decoration:underline;">FB skupine</a>.</p>`;
+}
+
 function buildFooterLinksHtml(params: JobAlertDigestEmailParams): string {
   const intro = `<p style="margin:0 0 12px 0;font-family:${EMAIL_BRAND.fontFamily};font-size:12px;line-height:1.5;color:${EMAIL_BRAND.inkLight};">JOBBIE — upozornenia spravujte v aplikácii.</p>`;
   const pauseBtn = buildFooterActionButton(
@@ -82,7 +90,7 @@ function buildFooterLinksHtml(params: JobAlertDigestEmailParams): string {
     'Spravovať upozornenia',
     'outline',
   );
-  return `${intro}${pauseBtn}${unsubBtn}${manageBtn}`;
+  return `${intro}${buildFacebookGroupLineHtml()}${pauseBtn}${unsubBtn}${manageBtn}`;
 }
 
 /**

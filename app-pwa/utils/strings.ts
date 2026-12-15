@@ -485,7 +485,17 @@
   footerSocialFacebook: 'Facebook',
   /** Placeholder URLs; replace with real profiles when available. */
   footerSocialInstagramUrl: 'https://www.instagram.com/',
-  footerSocialFacebookUrl: 'https://www.facebook.com/',
+  /** Facebook group CTAs (copy provided by the owner — do not reword). */
+  fbGroupPublishedText:
+    'Inzerát je zverejnený. Chcete viac reakcií? Zdieľajte ho aj v našej FB skupine s brigádnikmi.',
+  fbGroupPublishedButton: 'Pridať do FB skupiny',
+  fbGroupCopyLink: 'Kopírovať odkaz',
+  fbGroupLinkCopied: 'Skopírované',
+  fbGroupLinkLabel: 'Odkaz na inzerát',
+  fbGroupJobDetailText: 'Nové brigády každý deň aj na Facebooku.',
+  fbGroupJoinButton: 'Pridaj sa do skupiny',
+  fbGroupAlertSavedText:
+    'Hotovo! Ponuky ti budú chodiť e-mailom. Chceš ich mať aj na Facebooku?',
   footerNewsletterTitle: 'Novinky priamo na váš e-mail',
   footerNewsletterPlaceholderName: 'Meno',
   footerNewsletterPlaceholderEmail: 'Email',

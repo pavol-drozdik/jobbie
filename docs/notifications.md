@@ -42,6 +42,7 @@ Requires `SMTP_HOST`, `SMTP_FROM` (see [email-smtp.md](./email-smtp.md)). Links 
 - Dedupe: `job_email_alert_sent_jobs` (per job_id) plus `created_at_ts` window (`last_dispatch_at` minus 120s overlap → run time).
 - Must include per-alert pause and category unsubscribe links (transactional category `job_email_alerts`).
 - Public token endpoints: `public/job-alerts` controller.
+- Footer carries a Facebook group line (`utm_content=upozornenie-ponuky`) above the pause/unsubscribe buttons — see [features.md](./features.md#facebook-group-links-brigády-a-práca-slovensko--jobbie).
 
 PWA: [`useJobEmailAlerts`](../app-pwa/composables/useJobEmailAlerts.ts), pages under `/ponuky-na-email/`. Wizard step 2 includes **Výhody** (`benefits` int[], stable IDs in [`job-alert-options.ts`](../app-pwa/utils/job-alert-options.ts)) via searchable multi-select [`AppIdLabelMultiCombobox`](../app-pwa/components/AppIdLabelMultiCombobox.vue); matching requires jobs to include **all** selected benefit IDs (`benefitsAll` in Typesense).
 
