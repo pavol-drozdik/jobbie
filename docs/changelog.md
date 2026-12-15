@@ -1,4 +1,11 @@
-﻿## 2026-12-14 — Admin Infra: SSH works again
+﻿## 2026-12-15 — API: rejected origins get 403 instead of a server error
+
+Why: Sentry issue "Not allowed by CORS" had ~20,000 events. Bots and scanners call the API without an `Origin` header; the rejection was thrown as an unhandled error, so each request became a 500 and a Sentry event.
+
+- `createExpressCorsMiddleware` answers a rejected origin (missing in production, or not in `CORS_ORIGINS`) with `403 {"message":"Origin not allowed"}`. Which origins are allowed is unchanged.
+- Ops (not in the repo): the outside health check on the old Oracle server now calls `https://api.jobbie.sk/health` directly, alerts only when several checks fail within 10 minutes, and reports as `jobbie-outside-check`.
+
+## 2026-12-14 — Admin Infra: SSH works again
 
 Why: Infra said `Cannot parse SSH private key: Could not read key`. The GitHub secrets hold the keys in quotation marks (as in an `.env` file), which the Rust rewrite did not strip. Behind that, some home networks have no route to the new VPS.
 

@@ -100,6 +100,14 @@ function resolveAllowedOrigins(): string[] {
   return DEFAULT_DEV_ORIGINS;
 }
 
+/** Thrown by the origin check; answered with 403, not reported as a server error. */
+export class CorsRejectedError extends Error {
+  constructor() {
+    super('Not allowed by CORS');
+    this.name = 'CorsRejectedError';
+  }
+}
+
 function makeOriginValidator(allowed: string[]) {
   return (
     origin: string | undefined,
@@ -110,7 +118,7 @@ function makeOriginValidator(allowed: string[]) {
     // shouldBypassCors for /health, /metrics, and /api/seo/*). Dev tolerates missing Origin for curl.
     if (!origin) {
       if (isNodeProduction()) {
-        callback(new Error('Not allowed by CORS'));
+        callback(new CorsRejectedError());
         return;
       }
       callback(null, true);
@@ -120,7 +128,7 @@ function makeOriginValidator(allowed: string[]) {
       callback(null, true);
       return;
     }
-    callback(new Error('Not allowed by CORS'));
+    callback(new CorsRejectedError());
   };
 }
 
@@ -139,9 +147,22 @@ export function buildNestCorsOptions(): CorsOptions {
   };
 }
 
-/** Express CORS middleware — stable CJS load (see corsFactory above). */
+/**
+ * Express CORS middleware — stable CJS load (see corsFactory above).
+ *
+ * A rejected origin gets a plain 403. Bots and scanners call the API without an Origin all
+ * day; as an unhandled 500 every one of them became a Sentry error.
+ */
 export function createExpressCorsMiddleware(options: CorsOptions): RequestHandler {
-  return corsFactory(options);
+  const cors = corsFactory(options);
+  return (req, res, next) =>
+    cors(req, res, (err?: unknown) => {
+      if (err instanceof CorsRejectedError) {
+        res.status(403).json({ statusCode: 403, message: 'Origin not allowed' });
+        return;
+      }
+      next(err);
+    });
 }
 
 type SocketIoCorsOrigin =

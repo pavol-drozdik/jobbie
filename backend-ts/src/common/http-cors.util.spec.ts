@@ -45,6 +45,13 @@ function runCorsMiddleware(
     end() {
       /* noop */
     },
+    status(code: number) {
+      this.statusCode = code;
+      return this;
+    },
+    json() {
+      return this;
+    },
   } as unknown as Response;
 
   let rejected = false;
@@ -55,6 +62,9 @@ function runCorsMiddleware(
 
   process.env.CORS_ORIGINS = prev;
   process.env.NODE_ENV = prevNodeEnv;
+
+  // A rejected origin is answered with 403 by the middleware itself.
+  if (res.statusCode === 403) rejected = true;
 
   return {
     statusCode: res.statusCode,
@@ -176,6 +186,7 @@ describe('createExpressCorsMiddleware', () => {
     ]);
     expect(result.acao).toBeUndefined();
     expect(result.rejected).toBe(true);
+    expect(result.statusCode).toBe(403);
   });
 
   it('allows Sentry distributed-tracing headers on preflight', () => {
