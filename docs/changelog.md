@@ -1,4 +1,14 @@
-﻿## 2026-12-15 — Links to the Facebook group (5 placements, UTM-tagged)
+﻿## 2026-12-17 — New and deleted jobs show up at once (caching)
+
+Why: a newly published job did not appear on the homepage, and a deleted one stayed visible. Two causes:
+
+- **Prerendered homepage:** `/` is prerendered at deploy time and its `_payload.json` is precached by the service worker; the page only fetched jobs again when that baked-in list was empty. It now always reloads the latest jobs, the grid and the category counts in the browser after mounting (the prerendered lists still show first; a failed reload keeps them instead of emptying the section).
+- **Cloudflare "Browser Cache TTL" (4 hours):** it raised every plain `max-age` (and responses without `Cache-Control`) to 4 hours, and Cloudflare kept some API responses at the edge. Now:
+  - API: every response is `Cache-Control: no-store` unless the route sets its own header (`defaultNoStore` in `main.ts`). Anonymous catalog lists (`AnonymousCatalogCacheInterceptor`) send `no-cache` (browsers revalidate via ETag) and `CDN-Cache-Control: public, max-age=15`.
+  - PWA public SSR pages: `Cache-Control: no-cache` plus `CDN-Cache-Control: public, max-age=60`.
+  - Cloudflare dashboard: Caching → Configuration → Browser Cache TTL should be **Respect Existing Headers**.
+
+## 2026-12-15 — Links to the Facebook group (5 placements, UTM-tagged)
 
 Why: the owner wants traffic from the site and e-mails to the Facebook group "Brigády a práca Slovensko | Jobbie" and to see which placement each click came from.
 

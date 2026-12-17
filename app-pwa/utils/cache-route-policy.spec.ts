@@ -25,3 +25,13 @@ describe('pathRequiresPrivateNoStore', () => {
     expect(pathRequiresPrivateNoStore('/_nuxt/abc.js')).toBe(false)
   })
 })
+
+describe('public page cache headers', () => {
+  it('make browsers revalidate, so new and deleted jobs show up at once', async () => {
+    const { PUBLIC_DOCUMENT_CACHE_HEADERS } = await import('./cache-route-policy')
+    expect(PUBLIC_DOCUMENT_CACHE_HEADERS['cache-control']).toBe('no-cache')
+    // Cloudflare's 4-hour "Browser Cache TTL" replaces any plain max-age, so there must be none.
+    expect(PUBLIC_DOCUMENT_CACHE_HEADERS['cache-control']).not.toMatch(/max-age/)
+    expect(PUBLIC_DOCUMENT_CACHE_HEADERS['cdn-cache-control']).toMatch(/max-age=([0-9]|[1-5][0-9]|60)$/)
+  })
+})

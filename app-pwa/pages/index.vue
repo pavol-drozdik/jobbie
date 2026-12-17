@@ -531,10 +531,9 @@ async function fetchLatestJobs(): Promise<void> {
     query: { limit: String(HOME_LATEST_LIMIT) },
     skipSessionExpiry: true,
   })
+  // On failure keep what is shown (prerendered or earlier) rather than an empty section.
   if (res.ok && Array.isArray(res.data)) {
     latestJobs.value = res.data
-  } else {
-    latestJobs.value = []
   }
 }
 
@@ -552,8 +551,6 @@ async function fetchGridJobs(): Promise<void> {
     if (res.data.length > 0 && session.value?.access_token) {
       api('/api/jobs/impressions', { method: 'POST', body: { job_ids: res.data.map((j) => j.id) } }).catch(() => {})
     }
-  } else {
-    gridJobs.value = []
   }
 }
 
@@ -582,12 +579,12 @@ watch(initialHomeJobs, (data) => {
 })
 
 onMounted(async () => {
-  if (!initialHomeJobs.value) {
-    loadingGrid.value = true
-    await Promise.all([fetchLatestJobs(), fetchGridJobs(), fetchCategoryJobCounts()])
-    loadingGrid.value = false
-  } else if (Object.keys(categoryJobCounts.value).length === 0) {
-    await fetchCategoryJobCounts()
-  }
+  // The homepage is prerendered at deploy time (and its `_payload.json` is precached by the
+  // service worker), so its job lists are as old as the last deploy. Always reload them in the
+  // browser: the prerendered lists show at once, then fresh ones replace them, so new jobs
+  // appear and deleted ones disappear without a deploy.
+  loadingGrid.value = !initialHomeJobs.value
+  await Promise.all([fetchLatestJobs(), fetchGridJobs(), fetchCategoryJobCounts()])
+  loadingGrid.value = false
 })
 </script>

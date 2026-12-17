@@ -6,7 +6,16 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 
-/** Short CDN cache for anonymous GET catalog responses; never cache authenticated lists. */
+/**
+ * Anonymous catalog GETs: browsers must revalidate every time (`no-cache`, answered cheaply with
+ * 304 via ETag), so a new or deleted job shows up at once. Cloudflare may keep a copy for a few
+ * seconds (`CDN-Cache-Control`). Never cache authenticated lists.
+ *
+ * A plain `max-age` is not enough: Cloudflare's "Browser Cache TTL" raises it to 4 hours.
+ */
+export const ANONYMOUS_CATALOG_CACHE_CONTROL = 'no-cache';
+export const ANONYMOUS_CATALOG_CDN_CACHE_CONTROL = 'public, max-age=15';
+
 @Injectable()
 export class AnonymousCatalogCacheInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -17,10 +26,8 @@ export class AnonymousCatalogCacheInterceptor implements NestInterceptor {
       if (req.user) {
         res.setHeader('Cache-Control', 'private, no-store');
       } else {
-        res.setHeader(
-          'Cache-Control',
-          'public, max-age=60, stale-while-revalidate=120',
-        );
+        res.setHeader('Cache-Control', ANONYMOUS_CATALOG_CACHE_CONTROL);
+        res.setHeader('CDN-Cache-Control', ANONYMOUS_CATALOG_CDN_CACHE_CONTROL);
       }
     }
     return next.handle();

@@ -13,9 +13,15 @@ export const PRIVATE_DOCUMENT_CACHE_CONTROL =
  */
 export const PRIVATE_CDN_CACHE_CONTROL = 'no-store' as const
 
-/** Short CDN-friendly cache for public SSR marketing/catalog shells. */
-export const PUBLIC_DOCUMENT_CACHE_CONTROL =
-  'public, max-age=300, must-revalidate' as const
+/**
+ * Public SSR pages (job catalog, job detail, …): browsers revalidate on every visit, so new and
+ * deleted jobs show up at once. Cloudflare may keep a copy for a minute (`CDN-Cache-Control`).
+ *
+ * A plain `max-age` is not enough: Cloudflare's "Browser Cache TTL" raises it to 4 hours.
+ */
+export const PUBLIC_DOCUMENT_CACHE_CONTROL = 'no-cache' as const
+
+export const PUBLIC_CDN_CACHE_CONTROL = 'public, max-age=60' as const
 
 export const PRIVATE_DOCUMENT_CACHE_HEADERS = {
   'cache-control': PRIVATE_DOCUMENT_CACHE_CONTROL,
@@ -24,6 +30,7 @@ export const PRIVATE_DOCUMENT_CACHE_HEADERS = {
 
 export const PUBLIC_DOCUMENT_CACHE_HEADERS = {
   'cache-control': PUBLIC_DOCUMENT_CACHE_CONTROL,
+  'cdn-cache-control': PUBLIC_CDN_CACHE_CONTROL,
 } as const
 
 function normalizePath(pathname: string): string {
